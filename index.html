@@ -190,7 +190,7 @@ footer .brand{font-size:1.3rem}
     <div class="monitor">
       <canvas id="preview" width="720" height="1280"></canvas>
       <div class="timeline" id="timeline"></div>
-      <p style="text-align:center;color:var(--muted);margin:0 0 10px">سطر واحد في كل صفحة، وكبّر النص كما تريد: الكلمات التي تخرج عن الإطار تنتقل إلى الصفحة التالية، والآية الجارية مظللة بالذهبي</p>
+      <p style="text-align:center;color:var(--muted);margin:0 0 10px">سطر واحد في كل صفحة من الآية الجارية فقط، وكبّر النص كما تريد: الكلمات التي تخرج عن الإطار تنتقل إلى الصفحة التالية، والبسملة مكتوبة في أول السورة</p>
       <div class="controls">
         <button class="btn btn-ghost" id="playBtn" type="button">▶ معاينة بالصوت</button>
         <button class="btn btn-gold" id="exportBtn" type="button">تصدير الفيديو</button>
@@ -364,39 +364,65 @@ async function ensurePlan(){
     const pagesOfFont=new Set();
     for(let a=from;a<=to;a++)pagesOfFont.add(ayahData(s,a).p);
     for(const pg of pagesOfFont)await loadPageFont(pg);
-    /* word sequence: one glyph = one word, in mushaf order */
-    const words=[];
+    /* Word sequence per ayah: one glyph = one word, in mushaf order.
+       ONLY the ayah being recited is ever shown, so pagination is done
+       per ayah: a page never mixes words from two ayat, and words of
+       other ayat are not drawn at all (not white, not dimmed).
+       Basmala: ayah-1 glyph data begins with the basmala as ONE ligature
+       glyph (verified: glyph count = word count - 3 for every surah
+       except Al-Fatiha, whose ayah 1 IS the basmala, and At-Tawba,
+       which has none). Reciters read it at surah start, so it gets its
+       own first page, written, instead of being heard unseen. */
+    const hasBasmala=(from===1&&s!==1&&s!==9);
+    const pages=[];const pageWeight=[]; /* timing weight per page */
     for(let a=from;a<=to;a++){
       const d=ayahData(s,a);
       measureCtx.font=size+'px MushafP'+d.p;
-      for(const g of [...d.g])words.push({s,a,g,page:d.p,w:measureCtx.measureText(g).width});
+      let glyphs=[...d.g];
+      if(a===1&&hasBasmala&&glyphs.length>1){
+        const bg=glyphs[0],bw=measureCtx.measureText(bg).width;
+        pages.push({words:[{s,a:0,g:bg,page:d.p,w:bw}],width:bw,ayah:1,basmala:true});
+        /* Basmala is 4 words recited slowly + a pause: its glyph width
+           (~10% of ayah 1) badly underestimates its time (~25%).
+           Weight it as the first four ayah words; refined later from
+           the actual pause in the audio when one is detected. */
+        const rest=glyphs.slice(1,5).map(g=>measureCtx.measureText(g).width);
+        pageWeight.push(rest.reduce((x,y)=>x+y,0)||bw*3);
+        glyphs=glyphs.slice(1);
+      }
+      const words=glyphs.map(g=>({s,a,g,page:d.p,w:measureCtx.measureText(g).width}));
+      let cur=[],curW=0;
+      const flush=()=>{if(cur.length){pages.push({words:cur,width:curW,ayah:a});
+        pageWeight.push(cur.reduce((x,wd)=>x+wd.w,0));cur=[];curW=0;}};
+      for(const wd of words){
+        const add=(cur.length?space:0)+wd.w;
+        if(cur.length&&curW+add>maxW)flush();
+        curW+=(cur.length?space:0)+wd.w;cur.push(wd);
+      }
+      flush();
     }
-    /* greedy wrap: a word that would cross the frame moves to the next page */
-    const pages=[];let cur=[],curW=0;
-    for(const wd of words){
-      const add=(cur.length?space:0)+wd.w;
-      if(cur.length&&curW+add>maxW){pages.push({words:cur,width:curW});cur=[];curW=0;}
-      curW+=(cur.length?space:0)+wd.w;cur.push(wd);
-    }
-    if(cur.length)pages.push({words:cur,width:curW});
     /* Per-ayah segments: page + fraction of the ayah's SPEECH window.
        Weighted by rendered word width (long words take longer to recite),
        and boundaries biased LATE (p^0.85) because reciters pause and
-       stretch endings: text must never run ahead of the voice. */
-    const segs={},totals={};
-    words.forEach(wd=>totals[wd.a]=(totals[wd.a]||0)+wd.w);
+       stretch endings: text must never run ahead of the voice.
+       The basmala page belongs to ayah 1's segment list. */
+    const segs={};
     pages.forEach((pg,pi)=>{
-      const per={};
-      pg.words.forEach(wd=>per[wd.a]=(per[wd.a]||0)+wd.w);
-      for(const a in per)(segs[a]=segs[a]||[]).push({page:pi,n:per[a]});
+      (segs[pg.ayah]=segs[pg.ayah]||[]).push({page:pi,n:pageWeight[pi],basmala:!!pg.basmala});
     });
     const bias=p=>Math.pow(Math.min(1,Math.max(0,p)),0.85);
     for(const a in segs){
-      let acc=0;const tot=totals[a]||1;
-      segs[a].forEach(x=>{x.f0=bias(acc/tot);acc+=x.n;x.f1=bias(acc/tot);});
+      const tot=segs[a].reduce((x,y)=>x+y.n,0)||1;let acc=0;
+      segs[a].forEach(x=>{
+        const p0=acc/tot;acc+=x.n;const p1=acc/tot;
+        /* basmala boundary unbiased: it ends in a pause, bias would
+           keep it on screen well into ayah 1 */
+        x.f0=x.basmala?p0:bias(p0);
+        x.f1=x.basmala?p1:bias(p1);
+      });
       segs[a][segs[a].length-1].f1=1; /* last page holds to speech end */
     }
-    const plan={pages,lines:pages,segs,size,space,W,H,scale};
+    const plan={pages,lines:pages,segs,size,space,W,H,scale,hasBasmala};
     if(planKeyNow()===key){planCache=plan;planKey=key;}
     return plan;
   })();
@@ -522,12 +548,12 @@ async function drawLinePage(ctx,W,H,lineIdx,alpha,dx,curAyah){
   let x=W/2+dx+total/2;const y=H/2;
   pg.words.forEach((wd,i)=>{
     ctx.font=size+'px MushafP'+wd.page;
-    ctx.fillStyle=(wd.s===s&&wd.a===curAyah)?'#e6c77e':color;
+    ctx.fillStyle='#e6c77e'; /* page holds only the recited ayah */
     const w=wd.w*k;x-=w;ctx.fillText(wd.g,x,y);
     if(i<pg.words.length-1)x-=space;
   });
   ctx.textAlign='center';ctx.direction='rtl';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-  const label='الصفحة '+arNum(lineIdx+1)+' من '+arNum(plan.pages.length)+' • الآية '+arNum(curAyah)+' • '+reciterName();
+  const label='الصفحة '+arNum(lineIdx+1)+' من '+arNum(plan.pages.length)+' • '+(pg.basmala?'البسملة':'الآية '+arNum(pg.ayah))+' • '+reciterName();
   ctx.font='700 '+Math.min(W,H)*0.034+'px Cairo, sans-serif';
   const tw=ctx.measureText(label).width+Math.min(W,H)*0.07;
   ctx.fillStyle='rgba(0,0,0,.45)';
@@ -617,8 +643,16 @@ function analyzeSpeech(buf){
   const thr=Math.max(0.008,peak*0.06);
   let first=rms.findIndex(r=>r>thr),last=rms.length-1;
   while(last>first&&rms[last]<=thr)last--;
-  if(first<0)return{start:0,end:buf.duration};
-  return{start:first*0.02,end:Math.min(buf.duration,(last+1)*0.02+0.05)};
+  if(first<0)return{start:0,end:buf.duration,pause:null};
+  /* first long pause in the first 55% of speech: where the basmala
+     ends and ayah 1 begins, when the reciter pauses between them */
+  let pause=null;const limit=first+(last-first)*0.55;
+  for(let i=first;i<limit;i++){
+    if(rms[i]<=thr){let j=i;while(j<last&&rms[j]<=thr)j++;
+      if((j-i)*0.02>=0.3){pause={start:i*0.02,end:j*0.02};break;}
+      i=j;}
+  }
+  return{start:first*0.02,end:Math.min(buf.duration,(last+1)*0.02+0.05),pause};
 }
 const ayahAudioCache={};
 async function loadAyahAudio(folder,s,from,count){
@@ -634,7 +668,7 @@ async function loadAyahAudio(folder,s,from,count){
       const buf=await actx.decodeAudioData(raw.slice(0));
       const sp=analyzeSpeech(buf);
       items.push({url:URL.createObjectURL(new Blob([raw],{type:'audio/mpeg'})),
-        duration:buf.duration,speechStart:sp.start,speechEnd:sp.end});
+        duration:buf.duration,speechStart:sp.start,speechEnd:sp.end,pause:sp.pause});
     }
     ayahAudioCache[key]=items;return items;
   }finally{actx.close().catch(()=>{});}
@@ -642,6 +676,22 @@ async function loadAyahAudio(folder,s,from,count){
 function speechFrac(item,t){
   const span=Math.max(0.01,item.speechEnd-item.speechStart);
   return Math.min(1,Math.max(0,(t-item.speechStart)/span));
+}
+/* If the reciter pauses after the basmala, end the basmala page inside
+   that pause and rescale ayah 1's remaining pages into what is left.
+   Without a detected pause the proportional weight already applies. */
+function adjustBasmalaTiming(item){
+  const plan=linePlan(),seg=plan.segs[1];
+  if(!plan.hasBasmala||!seg||!seg.length||!seg[0].basmala||!item||!item.pause)return;
+  const pf=speechFrac(item,(item.pause.start+item.pause.end)/2);
+  if(pf<=0.03||pf>=0.8||plan._basmalaPf===pf)return;
+  const orig=seg[0].f1;if(orig>=1)return;
+  seg[0].f1=pf;
+  for(let i=1;i<seg.length;i++){
+    seg[i].f0=pf+(seg[i].f0-orig)/(1-orig)*(1-pf);
+    seg[i].f1=pf+(seg[i].f1-orig)/(1-orig)*(1-pf);
+  }
+  seg[seg.length-1].f1=1;plan._basmalaPf=pf;
 }
 
 /* ---------- Preview playback ---------- */
@@ -659,7 +709,7 @@ async function playPreview(){
   state.playing=true;$('playBtn').textContent='⏸ إيقاف المعاينة';
   status('جارٍ تحميل صوت الآيات وضبط التزامن…');
   let items;
-  try{await ensurePlan();items=await loadAyahAudio(folder,s,from,count);}
+  try{await ensurePlan();items=await loadAyahAudio(folder,s,from,count);if(from===1)adjustBasmalaTiming(items[0]);}
   catch(e){status('تعذّر تحميل الصوت، تحقق من الإنترنت.');stopPlayback();return;}
   if(!state.playing)return;
   status('المعاينة تعمل: الصفحة تتغير مع صوت القارئ.');
@@ -727,6 +777,8 @@ async function exportVideo(){
         fill.style.width=((i+1)/count*30)+'%';
       }
       await ensurePlan();
+      if(from===1&&buffers[0])adjustBasmalaTiming({speechStart:buffers[0]._speech.start,
+        speechEnd:buffers[0]._speech.end,pause:buffers[0]._speech.pause});
     }else total=8;
     const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12000000,audioBitsPerSecond:160000});
     const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
@@ -765,10 +817,9 @@ async function exportVideo(){
           /* transition starts AT the boundary, never before it */
           const seg=(linePlan().segs[curAyah]||[]).find(x=>x.page===idx);
           const lineStart=acc+sp.start+(seg?seg.f0*(sp.end-sp.start):0);
-          const sharedPrev=linePlan().pages[idx]&&linePlan().pages[idx].words.some(w=>w.a<curAyah);
-          if(idx>0&&!sharedPrev&&elA-lineStart<TRANS_MS/1000){
+          if(idx>0&&elA-lineStart<TRANS_MS/1000){
             const pw=linePlan().pages[idx-1].words;
-            trans={prev:idx-1,prevAyah:pw[pw.length-1].a,t:Math.max(0,(elA-lineStart)/(TRANS_MS/1000))};
+            trans={prev:idx-1,prevAyah:linePlan().pages[idx-1].ayah,t:Math.max(0,(elA-lineStart)/(TRANS_MS/1000))};
           }
         }
         await drawScene(ctx,r.ew,r.eh,idx,Math.min(1,el/total),trans,curAyah);
