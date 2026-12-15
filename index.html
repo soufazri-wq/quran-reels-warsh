@@ -190,6 +190,7 @@ footer .brand{font-size:1.3rem}
     <div class="monitor">
       <canvas id="preview" width="720" height="1280"></canvas>
       <div class="timeline" id="timeline"></div>
+      <p style="text-align:center;color:var(--muted);margin:0 0 10px">سطر واحد من المصحف في كل صفحة، ينتقل إلى السطر التالي مع صوت الآية، والآية الجارية مظللة بالذهبي</p>
       <div class="controls">
         <button class="btn btn-ghost" id="playBtn" type="button">▶ معاينة بالصوت</button>
         <button class="btn btn-gold" id="exportBtn" type="button">تصدير الفيديو</button>
@@ -279,7 +280,7 @@ footer .brand{font-size:1.3rem}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const SURAHS=window.QURAN_SURAHS, AYAT=window.QURAN_AYAT;
+const SURAHS=window.QURAN_SURAHS, AYAT=window.QURAN_AYAT, MLINES=window.QURAN_LINES;
 const pad3=n=>String(n).padStart(3,'0');
 const audioUrl=(folder,s,a)=>'https://everyayah.com/data/'+folder+'/'+pad3(s)+pad3(a)+'.mp3';
 const arNum=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -337,6 +338,38 @@ function loadPageFont(page){
 }
 const ayahData=(s,a)=>AYAT[s][a-1];
 
+/* ---------- One mushaf line per page ---------- */
+/* MLINES[page] = [ [ [surah,ayah,glyphs], ...parts ], ...lines ] from the Warsh app.
+   A screen shows exactly ONE mushaf line; the current ayah's part is gold. */
+let planCache=null,planKey='';
+function linePlan(){
+  const {s,from,to}=selection(),key=s+':'+from+'-'+to;
+  if(planCache&&planKey===key)return planCache;
+  const p0=ayahData(s,from).p,p1=ayahData(s,to).p,lines=[];
+  for(let pg=p0;pg<=p1;pg++){
+    for(const parts of (MLINES[pg]||[])){
+      if(parts.some(x=>x[0]===s&&x[1]>=from&&x[1]<=to))
+        lines.push({page:pg,parts:parts.map(x=>({s:x[0],a:x[1],g:x[2]}))});
+    }
+  }
+  /* per-ayah segments: which line, and glyph-proportional fraction of its audio */
+  const segs={};
+  lines.forEach((ln,li)=>ln.parts.forEach(pt=>{
+    if(pt.s===s&&pt.a>=from&&pt.a<=to)(segs[pt.a]=segs[pt.a]||[]).push({line:li,g:[...pt.g].length});
+  }));
+  for(const a in segs){
+    const tot=segs[a].reduce((t,x)=>t+x.g,0)||1;let acc=0;
+    segs[a].forEach(x=>{x.f0=acc/tot;acc+=x.g;x.f1=acc/tot;});
+  }
+  planCache={lines,segs};planKey=key;return planCache;
+}
+function lineForAyahFrac(a,frac){
+  const seg=(linePlan().segs[a]||[]).find(x=>frac>=x.f0&&frac<x.f1)||(linePlan().segs[a]||[]).slice(-1)[0];
+  return seg?seg.line:0;
+}
+function firstLineOfAyah(a){const sg=linePlan().segs[a];return sg&&sg.length?sg[0].line:0;}
+
+
 /* ---------- Background presets (generated, no stock) ---------- */
 const PRESETS=[
  {name:'أخضر المصحف',c1:'#0b2e24',c2:'#04120d',accent:'#c9a24b',pattern:'arches'},
@@ -348,7 +381,8 @@ const PRESETS=[
  {name:'زمردي',c1:'#0d4034',c2:'#03130e',accent:'#a8e6c9',pattern:'waves'},
  {name:'رملي',c1:'#6b5322',c2:'#1d1404',accent:'#ffe9b0',pattern:'rays'}
 ];
-const state={preset:0,bgImage:null,bgVideo:null,ratio:'9:16',current:0,playing:false,exporting:false,duaText:null};
+const state={preset:0,bgImage:null,bgVideo:null,ratio:'9:16',current:0,currentAyah:1,playing:false,exporting:false,duaText:null,transPrev:-1,transPrevAyah:null,transStart:0};
+const TRANS_MS=500; /* page-turn transition between mushaf lines */
 const RATIOS={'9:16':{pw:720,ph:1280,ew:1080,eh:1920},'16:9':{pw:1280,ph:720,ew:1920,eh:1080},'1:1':{pw:900,ph:900,ew:1080,eh:1080}};
 
 function selection(){
@@ -407,7 +441,7 @@ function coverDraw(ctx,img,iw,ih,W,H){
   ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h);
 }
 /* Wrap word-glyphs into lines and draw right-to-left, glyph by glyph. */
-function drawGlyphText(ctx,glyphs,page,W,H,scale,color){
+function drawGlyphText(ctx,glyphs,page,W,H,scale,color,dx){dx=dx||0;
   let size=Math.min(W,H)*0.105*scale;
   const maxW=W*0.86, chars=[...glyphs];
   let lines=[];
@@ -430,7 +464,7 @@ function drawGlyphText(ctx,glyphs,page,W,H,scale,color){
   /* Text block exactly centered: horizontally (each line) and vertically (whole block) */
   let y=H/2-totalH/2+lineH/2;
   for(const line of lines){
-    let x=W/2+line.width/2; /* right edge of the centered line */
+    let x=W/2+dx+line.width/2; /* right edge of the centered line */
     line.chars.forEach(({ch,w},i)=>{
       x-=w;ctx.fillText(ch,x,y);
       if(i<line.chars.length-1)x-=size*0.28;
@@ -461,7 +495,62 @@ function drawWrappedText(ctx,text,W,H,scale,color){
   for(const l of lines){ctx.fillText(l,W/2,y);y+=lineH;}
   ctx.shadowBlur=0;
 }
-async function drawScene(ctx,W,H,idx,progress){
+/* One mushaf line per page: drawLinePage shows exactly ONE line (lineIdx),
+   centered, with the current ayah's glyphs highlighted gold. */
+async function drawLinePage(ctx,W,H,lineIdx,alpha,dx,curAyah){
+  const color=$('textColor').value, scale=+$('fontScale').value/100;
+  const {s}=selection(), plan=linePlan(), ln=plan.lines[lineIdx]||plan.lines[0];
+  if(!ln)return;
+  await loadPageFont(ln.page);
+  ctx.save();ctx.globalAlpha=alpha;ctx.textAlign='center';ctx.direction='rtl';
+  ctx.font='700 '+Math.min(W,H)*0.052+'px Amiri, serif';ctx.fillStyle='#e6c77e';
+  ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=12;
+  ctx.fillText(SURAHS[s-1].name,W/2+dx,H*0.11);ctx.shadowBlur=0;
+  /* measure the single line, shrink to fit width */
+  let size=Math.min(W,H)*0.17*scale;
+  const measure=()=>{
+    ctx.font=size+'px MushafP'+ln.page;
+    const space=size*0.28;let total=0;const parts=[];
+    for(const pt of ln.parts){
+      const chars=[...pt.g].map(ch=>({ch,w:ctx.measureText(ch).width}));
+      const w=chars.reduce((t,c)=>t+c.w,0)+space*Math.max(0,chars.length-1);
+      parts.push({pt,chars,w});total+=w;
+    }
+    return {parts,total:total+space*Math.max(0,parts.length-1),space};
+  };
+  let m=measure();
+  while(m.total>W*0.94&&size>20){size*=0.92;m=measure();}
+  ctx.font=size+'px MushafP'+ln.page;
+  ctx.textBaseline='middle';ctx.textAlign='left';ctx.direction='ltr';
+  ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=size*0.12;ctx.shadowOffsetY=size*0.03;
+  let x=W/2+dx+m.total/2;const y=H/2;
+  m.parts.forEach(({pt,chars},pi)=>{
+    ctx.fillStyle=(pt.s===s&&pt.a===curAyah)?'#e6c77e':color;
+    chars.forEach(({ch,w},i)=>{
+      x-=w;ctx.fillText(ch,x,y);
+      if(i<chars.length-1)x-=m.space;
+    });
+    if(pi<m.parts.length-1)x-=m.space;
+  });
+  ctx.textAlign='center';ctx.direction='rtl';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  const label='السطر '+arNum(lineIdx+1)+' من '+arNum(plan.lines.length)+' • الآية '+arNum(curAyah)+' • '+reciterName();
+  ctx.font='700 '+Math.min(W,H)*0.034+'px Cairo, sans-serif';
+  const tw=ctx.measureText(label).width+Math.min(W,H)*0.07;
+  ctx.fillStyle='rgba(0,0,0,.45)';
+  roundRect(ctx,W/2+dx-tw/2,H*0.885,tw,Math.min(W,H)*0.062,Math.min(W,H)*0.031);ctx.fill();
+  ctx.fillStyle='#ece7da';ctx.textBaseline='middle';
+  ctx.fillText(label,W/2+dx,H*0.885+Math.min(W,H)*0.033);
+  const count=plan.lines.length;
+  if(count>1&&count<=40){
+    const r=Math.min(W,H)*0.008,gap=r*3.4,x0=W/2+dx-gap*(count-1)/2,dy=H*0.962;
+    for(let i=0;i<count;i++){
+      ctx.beginPath();ctx.arc(x0+i*gap,dy,i===lineIdx?r*1.5:r,0,7);
+      ctx.fillStyle=i===lineIdx?'#e6c77e':'rgba(255,255,255,.45)';ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+async function drawScene(ctx,W,H,idx,progress,trans,curAyah){
   drawBackground(ctx,W,H);
   const color=$('textColor').value, scale=+$('fontScale').value/100;
   ctx.textAlign='center';ctx.direction='rtl';
@@ -469,25 +558,27 @@ async function drawScene(ctx,W,H,idx,progress){
     ctx.font='700 '+Math.min(W,H)*0.05+'px Amiri, serif';ctx.fillStyle='#e6c77e';
     ctx.fillText('۞ دعاء ۞',W/2,H*0.12);
     drawWrappedText(ctx,state.duaText,W,H,scale,color);
+  }else if(trans&&trans.prev>=0&&trans.prev!==idx&&trans.t<1){
+    const t=trans.t, e=t*t*(3-2*t); /* smoothstep page turn */
+    await drawLinePage(ctx,W,H,trans.prev,1-e,-W*0.06*e,trans.prevAyah!=null?trans.prevAyah:curAyah);
+    await drawLinePage(ctx,W,H,idx,e,W*0.06*(1-e),curAyah);
   }else{
-    const {s,from}=selection(), a=from+idx, d=ayahData(s,a);
-    await loadPageFont(d.p);
-    ctx.font='700 '+Math.min(W,H)*0.052+'px Amiri, serif';ctx.fillStyle='#e6c77e';
-    ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=12;
-    ctx.fillText(SURAHS[s-1].name,W/2,H*0.11);ctx.shadowBlur=0;
-    drawGlyphText(ctx,d.g,d.p,W,H,scale,color);
-    const label='الآية '+arNum(a)+' • '+reciterName();
-    ctx.font='700 '+Math.min(W,H)*0.034+'px Cairo, sans-serif';
-    const tw=ctx.measureText(label).width+Math.min(W,H)*0.07;
-    ctx.fillStyle='rgba(0,0,0,.45)';
-    roundRect(ctx,W/2-tw/2,H*0.885,tw,Math.min(W,H)*0.062,Math.min(W,H)*0.031);ctx.fill();
-    ctx.fillStyle='#ece7da';ctx.textBaseline='middle';
-    ctx.fillText(label,W/2,H*0.885+Math.min(W,H)*0.033);
+    await drawLinePage(ctx,W,H,idx,1,0,curAyah);
   }
   if(progress!=null){
     ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(0,H-6,W,6);
     ctx.fillStyle='#c9a24b';ctx.fillRect(W*(1-progress),H-6,W*progress,6);
   }
+}
+function currentTrans(){
+  if(state.transPrev<0||state.transPrev===state.current)return null;
+  const t=(performance.now()-state.transStart)/TRANS_MS;
+  if(t>=1){state.transPrev=-1;return null;}
+  return {prev:state.transPrev,prevAyah:state.transPrevAyah,t:Math.max(0,t)};
+}
+function goToPage(i,prevAyah){
+  if(i!==state.current){state.transPrev=state.current;state.transPrevAyah=(prevAyah!=null?prevAyah:state.currentAyah);state.transStart=performance.now();}
+  state.current=i;buildTimeline();
 }
 function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 
@@ -497,9 +588,10 @@ async function refreshPreview(){
   const r=RATIOS[state.ratio];
   if(preview.width!==r.pw){preview.width=r.pw;preview.height=r.ph;}
   const token=++drawToken;
-  await drawScene(pctx,r.pw,r.ph,state.current,null);
+  await drawScene(pctx,r.pw,r.ph,state.current,null,currentTrans(),state.currentAyah);
   if(token!==drawToken)return;
   buildTimeline();
+  if(currentTrans()&&!state.playing&&!state.exporting)requestAnimationFrame(refreshPreview);
 }
 function buildTimeline(){
   const {from,count}=selection(),tl=$('timeline');tl.innerHTML='';
@@ -507,8 +599,8 @@ function buildTimeline(){
   for(let i=0;i<count;i++){
     const b=document.createElement('button');b.type='button';
     b.textContent='الآية '+arNum(from+i);
-    if(i===state.current)b.className='on';
-    b.onclick=()=>{state.current=i;refreshPreview();};
+    if(from+i===state.currentAyah)b.className='on';
+    b.onclick=()=>{const pa=state.currentAyah;state.currentAyah=from+i;goToPage(firstLineOfAyah(from+i),pa);refreshPreview();};
     tl.appendChild(b);
   }
 }
@@ -525,23 +617,28 @@ async function playPreview(){
   if(state.playing){stopPlayback();refreshPreview();return;}
   if(state.duaText){status('وضع الدعاء دون صوت، استخدم تصدير الفيديو.');return;}
   const {s,from,count}=selection(),folder=$('reciter').value;
+  for(const ln of linePlan().lines)await loadPageFont(ln.page);
   state.playing=true;$('playBtn').textContent='⏸ إيقاف المعاينة';
   const tick=async()=>{
     if(!state.playing)return;
     const r=RATIOS[state.ratio];
-    const prog=player.duration? (state.current+player.currentTime/player.duration)/count : state.current/count;
-    await drawScene(pctx,r.pw,r.ph,state.current,prog);
+    const ai=state.currentAyah-from;
+    const frac=player.duration?player.currentTime/player.duration:0;
+    const li=lineForAyahFrac(state.currentAyah,frac);
+    if(li!==state.current)goToPage(li);
+    const prog=(ai+frac)/count;
+    await drawScene(pctx,r.pw,r.ph,state.current,prog,currentTrans(),state.currentAyah);
     if(state.playing)rafId=requestAnimationFrame(tick);
   };
   const playOne=i=>{
     if(!state.playing)return;
-    if(i>=count){stopPlayback();state.current=0;refreshPreview();status('انتهت المعاينة.');return;}
-    state.current=i;buildTimeline();
+    if(i>=count){stopPlayback();state.currentAyah=from;goToPage(0);refreshPreview();status('انتهت المعاينة.');return;}
+    const pa=state.currentAyah;state.currentAyah=from+i;goToPage(firstLineOfAyah(from+i),pa);
     player.src=audioUrl(folder,s,from+i);
     player.play().catch(()=>{status('تعذّر تشغيل الصوت، تحقق من الإنترنت.');stopPlayback();});
   };
-  player.onended=()=>playOne(state.current+1);
-  playOne(state.current>=count?0:state.current);
+  player.onended=()=>playOne(state.currentAyah-from+1);
+  playOne(state.currentAyah>=from+count?0:state.currentAyah-from);
   tick();
 }
 $('playBtn').onclick=playPreview;
@@ -578,7 +675,7 @@ async function exportVideo(){
         buffers.push(buf);total+=buf.duration;
         fill.style.width=((i+1)/count*30)+'%';
       }
-      for(let i=0;i<count;i++)await loadPageFont(ayahData(s,from+i).p);
+      for(const ln of linePlan().lines)await loadPageFont(ln.page);
     }else total=8;
     const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12000000,audioBitsPerSecond:160000});
     const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
@@ -597,9 +694,21 @@ async function exportVideo(){
     await new Promise(resolve=>{
       const frame=async()=>{
         const el=(performance.now()-t0)/1000;
-        let idx=0;
-        if(buffers.length){let acc=0;for(let i=0;i<buffers.length;i++){if(el<acc+buffers[i].duration){idx=i;break;}acc+=buffers[i].duration;idx=i;}}
-        await drawScene(ctx,r.ew,r.eh,idx,Math.min(1,el/total));
+        let idx=0,trans=null,curAyah=selection().from;
+        if(buffers.length){
+          const {s,from}=selection();
+          let acc=0,ai=0;const elA=Math.max(0,el-0.15);
+          for(let i=0;i<buffers.length;i++){if(elA<acc+buffers[i].duration){ai=i;break;}acc+=buffers[i].duration;ai=i;}
+          const into=elA-acc,dur=buffers[ai].duration,frac=dur?into/dur:0;
+          curAyah=from+ai;
+          idx=lineForAyahFrac(curAyah,frac);
+          /* transition from previous distinct line, timed from this line's start */
+          const seg=(linePlan().segs[curAyah]||[]).find(x=>x.line===idx);
+          const lineStart=acc+(seg?seg.f0*dur:0);
+          if(idx>0&&elA-lineStart<TRANS_MS/1000)
+            trans={prev:idx-1,prevAyah:curAyah,t:Math.max(0,(elA-lineStart)/(TRANS_MS/1000))};
+        }
+        await drawScene(ctx,r.ew,r.eh,idx,Math.min(1,el/total),trans,curAyah);
         fill.style.width=(30+Math.min(1,el/total)*70)+'%';
         if(el<total+0.2)requestAnimationFrame(frame);else resolve();
       };
@@ -632,12 +741,12 @@ SURAHS.forEach(su=>{
 });
 surahSel.value=18;$('fromAyah').value=1;$('toAyah').value=3;
 function onSelectionChange(){
-  state.duaText=null;state.current=0;stopPlayback();
+  state.duaText=null;state.current=0;stopPlayback();planCache=null;
   const {s,from,to}=selection();
-  $('fromAyah').value=from;$('toAyah').value=to;
+  $('fromAyah').value=from;$('toAyah').value=to;state.currentAyah=from;
   $('fromAyah').max=$('toAyah').max=SURAHS[s-1].ayahs;
   refreshPreview();
-  status(SURAHS[s-1].name+'، الآيات '+arNum(from)+' إلى '+arNum(to)+'، بخط صفحة '+arNum(ayahData(s,from).p)+' من المصحف الورشي.');
+  status(SURAHS[s-1].name+'، الآيات '+arNum(from)+' إلى '+arNum(to)+'، '+arNum(linePlan().lines.length)+' سطرًا من المصحف الورشي، سطر واحد في كل صفحة.');
 }
 ['surah','fromAyah','toAyah','reciter'].forEach(id=>$(id).addEventListener('change',onSelectionChange));
 $('dim').addEventListener('input',e=>{$('dimVal').textContent=e.target.value+'%';refreshPreview();});
