@@ -54,6 +54,18 @@ input[type=file]{font-size:.8rem;padding:8px}
 .bg-presets{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .bg-presets button{width:52px;height:52px;border-radius:14px;border:2px solid transparent;cursor:pointer}
 .bg-presets button.on{border-color:var(--gold2);box-shadow:0 0 0 2px rgba(201,162,75,.4)}
+.bg-tabs{display:flex;gap:8px;margin:8px 0 10px}
+.bg-tabs button{flex:1;background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:10px;cursor:pointer;font-family:inherit;font-weight:800}
+.bg-tabs button.on{border-color:var(--gold);color:var(--gold2);background:rgba(201,162,75,.12)}
+.bg-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bg-gallery button{position:relative;padding:0;border:2px solid transparent;border-radius:12px;overflow:hidden;cursor:pointer;background:#000;aspect-ratio:9/16}
+.bg-gallery button.on{border-color:var(--gold2);box-shadow:0 0 0 2px rgba(201,162,75,.45)}
+.bg-gallery img,.bg-gallery video{width:100%;height:100%;object-fit:cover;display:block}
+.bg-gallery .play{position:absolute;inset:auto 6px 6px auto;background:rgba(0,0,0,.6);color:#fff;border-radius:99px;padding:1px 9px;font-size:.72rem;font-weight:800}
+.size-row{display:flex;align-items:center;gap:10px}
+.size-row button{width:46px;height:46px;flex:none;border-radius:14px;border:1px solid var(--gold);background:rgba(201,162,75,.12);color:var(--gold2);font-size:1.5rem;font-weight:900;cursor:pointer;font-family:inherit}
+.size-row input[type=range]{flex:1;height:34px}
+#fsVal{color:var(--gold2);font-weight:900}
 .ratios{display:flex;gap:10px}
 .ratios button{flex:1;background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:10px;cursor:pointer;font-family:inherit;font-weight:800}
 .ratios button.on{border-color:var(--gold);color:var(--gold2);background:rgba(201,162,75,.1)}
@@ -143,12 +155,25 @@ footer .brand{font-size:1.3rem}
       </div>
       <div class="panel" style="margin-top:18px">
         <h3>الخلفية والشكل</h3>
-        <label>خلفيات جاهزة</label>
-        <div class="bg-presets" id="bgPresets"></div>
+        <label>اختر الخلفية من المكتبة</label>
+        <div class="bg-tabs" id="bgTabs">
+          <button type="button" data-tab="images" class="on">🖼 صور</button>
+          <button type="button" data-tab="videos">🎬 فيديو متحرك</button>
+          <button type="button" data-tab="presets">✨ تدرّجات</button>
+        </div>
+        <div class="bg-gallery" id="bgImages"></div>
+        <div class="bg-gallery" id="bgVideos" style="display:none"></div>
+        <div class="bg-presets" id="bgPresets" style="display:none"></div>
         <div class="grid" style="margin-top:14px">
-          <label>خلفية من عندك (صورة أو فيديو)<input id="bgUpload" type="file" accept="image/*,video/*"></label>
+          <label>أو خلفية من عندك (صورة أو فيديو)<input id="bgUpload" type="file" accept="image/*,video/*"></label>
           <label>تعتيم الخلفية <span id="dimVal">35%</span><input id="dim" type="range" min="0" max="85" value="35"></label>
-          <label>حجم خط الآيات <span id="fsVal">100%</span><input id="fontScale" type="range" min="60" max="150" value="100"></label>
+          <label style="grid-column:1/-1">حجم النص القرآني <span id="fsVal">100%</span>
+            <span class="size-row">
+              <button type="button" id="fsMinus" title="تصغير النص">−</button>
+              <input id="fontScale" type="range" min="50" max="200" step="5" value="100">
+              <button type="button" id="fsPlus" title="تكبير النص">+</button>
+            </span>
+          </label>
           <label>لون النص<select id="textColor"><option value="#ffffff">أبيض</option><option value="#e6c77e">ذهبي فاتح</option><option value="#f5eeda">كريمي</option></select></label>
         </div>
         <label style="margin-top:14px">أبعاد الفيديو</label>
@@ -395,19 +420,24 @@ function drawGlyphText(ctx,glyphs,page,W,H,scale,color){
       lineW+= (line.length?space:0)+w; line.push({ch,w});
     }
     if(line.length)lines.push({chars:line,width:lineW});
-    if(lines.length*size*1.9<=H*0.58||size<24)break;
+    if(lines.length*size*1.9<=H*0.68||size<24)break;
     size*=0.88;
   }
   ctx.font=size+'px MushafP'+page;
-  ctx.fillStyle=color;ctx.textBaseline='middle';
+  ctx.fillStyle=color;ctx.textBaseline='middle';ctx.textAlign='left';ctx.direction='ltr';
   ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=size*0.12;ctx.shadowOffsetY=size*0.03;
   const lineH=size*1.9,totalH=lines.length*lineH;
+  /* Text block exactly centered: horizontally (each line) and vertically (whole block) */
   let y=H/2-totalH/2+lineH/2;
   for(const line of lines){
-    let x=W/2+line.width/2;
-    for(const {ch,w} of line.chars){x-=w;ctx.fillText(ch,x,y);x-=size*0.28;}
+    let x=W/2+line.width/2; /* right edge of the centered line */
+    line.chars.forEach(({ch,w},i)=>{
+      x-=w;ctx.fillText(ch,x,y);
+      if(i<line.chars.length-1)x-=size*0.28;
+    });
     y+=lineH;
   }
+  ctx.textAlign='center';ctx.direction='rtl';
   ctx.shadowBlur=0;ctx.shadowOffsetY=0;
 }
 function drawWrappedText(ctx,text,W,H,scale,color){
@@ -614,29 +644,92 @@ $('dim').addEventListener('input',e=>{$('dimVal').textContent=e.target.value+'%'
 $('fontScale').addEventListener('input',e=>{$('fsVal').textContent=e.target.value+'%';refreshPreview();});
 $('textColor').addEventListener('change',refreshPreview);
 const presetBox=$('bgPresets');
+function clearBgSelection(){
+  document.querySelectorAll('#bgImages button,#bgVideos button,#bgPresets button').forEach(x=>x.classList.remove('on'));
+}
+let bgLoopId=null;
+function startBgLoop(){
+  if(bgLoopId)cancelAnimationFrame(bgLoopId);
+  const loop=async()=>{
+    if(state.bgVideo&&!state.playing&&!state.exporting){
+      await refreshPreview();
+      bgLoopId=requestAnimationFrame(loop);
+    }else bgLoopId=null;
+  };
+  loop();
+}
+function setBgVideo(v,label){
+  state.bgVideo=v;state.bgImage=null;
+  v.loop=true;v.muted=true;v.playsInline=true;
+  v.play().catch(()=>{});
+  startBgLoop();status(label);
+}
 PRESETS.forEach((p,i)=>{
   const b=document.createElement('button');b.type='button';b.title=p.name;
   b.style.background='linear-gradient(150deg,'+p.c1+','+p.c2+')';
   if(i===0)b.className='on';
-  b.onclick=()=>{state.preset=i;state.bgImage=null;state.bgVideo=null;
-    presetBox.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  b.onclick=()=>{state.preset=i;state.bgImage=null;state.bgVideo=null;clearBgSelection();b.classList.add('on');
     refreshPreview();status('الخلفية: '+p.name);};
   presetBox.appendChild(b);
 });
-$('randomBg').onclick=()=>presetBox.children[Math.floor(Math.random()*PRESETS.length)].click();
+/* Background library: images + moving videos (generated locally) */
+const BG_IMAGES=[['bg-1.jpg','مسجد ليلي'],['bg-2.jpg','هلال ونجوم'],['bg-3.jpg','فجر الجبال'],['bg-4.jpg','زخرفة خضراء'],
+ ['bg-5.jpg','أشعة بنفسجية'],['bg-6.jpg','أقواس ذهبية'],['bg-7.jpg','بحر ليلي'],['bg-8.jpg','كثبان الغروب']];
+const BG_VIDEOS=[['bgv-1.mp4','مسجد متحرك'],['bgv-2.mp4','هلال متحرك'],['bgv-3.mp4','فجر متحرك'],
+ ['bgv-4.mp4','تدرّج ليلي'],['bgv-5.mp4','تدرّج زمردي'],['bgv-6.mp4','أقواس متحركة']];
+BG_IMAGES.forEach(([src,name])=>{
+  const b=document.createElement('button');b.type='button';b.title=name;
+  const im=document.createElement('img');im.src=src;im.alt=name;im.loading='lazy';b.appendChild(im);
+  b.onclick=()=>{
+    const img=new Image();
+    img.onload=()=>{state.bgImage=img;state.bgVideo=null;clearBgSelection();b.classList.add('on');
+      refreshPreview();status('الخلفية: صورة '+name);};
+    img.onerror=()=>status('تعذّر تحميل الصورة، تحقق من الإنترنت.');
+    img.src=src;
+  };
+  $('bgImages').appendChild(b);
+});
+BG_VIDEOS.forEach(([src,name])=>{
+  const b=document.createElement('button');b.type='button';b.title=name;
+  const v=document.createElement('video');v.src=src;v.muted=true;v.loop=true;v.playsInline=true;v.preload='metadata';
+  b.appendChild(v);
+  const tag=document.createElement('span');tag.className='play';tag.textContent='▶ فيديو';b.appendChild(tag);
+  b.onmouseenter=()=>v.play().catch(()=>{});
+  b.onmouseleave=()=>{if(state.bgVideo!==v)v.pause();};
+  b.onclick=()=>{
+    clearBgSelection();b.classList.add('on');
+    setBgVideo(v,'الخلفية: فيديو متحرك '+name);
+  };
+  $('bgVideos').appendChild(b);
+});
+$('bgTabs').querySelectorAll('button').forEach(t=>t.onclick=()=>{
+  $('bgTabs').querySelectorAll('button').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+  $('bgImages').style.display=t.dataset.tab==='images'?'grid':'none';
+  $('bgVideos').style.display=t.dataset.tab==='videos'?'grid':'none';
+  $('bgPresets').style.display=t.dataset.tab==='presets'?'flex':'none';
+});
+$('randomBg').onclick=()=>{
+  const all=[...document.querySelectorAll('#bgImages button,#bgVideos button')];
+  all[Math.floor(Math.random()*all.length)].click();
+};
 $('bgUpload').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
-  const url=URL.createObjectURL(f);
+  const url=URL.createObjectURL(f);clearBgSelection();
   if(f.type.startsWith('video/')){
-    const v=document.createElement('video');v.src=url;v.loop=true;v.muted=true;v.playsInline=true;
-    v.onloadeddata=()=>{state.bgVideo=v;state.bgImage=null;v.play().catch(()=>{});
-      const loop=async()=>{if(state.bgVideo===v&&!state.playing&&!state.exporting){await refreshPreview();requestAnimationFrame(loop);}};
-      loop();status('خلفية فيديو من جهازك.');};
+    const v=document.createElement('video');v.src=url;
+    v.onloadeddata=()=>setBgVideo(v,'خلفية فيديو من جهازك.');
   }else{
     const img=new Image();img.onload=()=>{state.bgImage=img;state.bgVideo=null;refreshPreview();status('خلفية صورة من جهازك.');};
     img.src=url;
   }
 });
+/* Text size +/- buttons */
+function setFontScale(v){
+  v=Math.max(50,Math.min(200,v));
+  $('fontScale').value=v;$('fsVal').textContent=v+'%';refreshPreview();
+}
+$('fsPlus').onclick=()=>setFontScale(+$('fontScale').value+10);
+$('fsMinus').onclick=()=>setFontScale(+$('fontScale').value-10);
 $('ratios').querySelectorAll('button').forEach(b=>b.onclick=()=>{
   state.ratio=b.dataset.r;
   $('ratios').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
