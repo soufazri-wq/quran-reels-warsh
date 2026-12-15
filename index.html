@@ -379,17 +379,22 @@ async function ensurePlan(){
       curW+=(cur.length?space:0)+wd.w;cur.push(wd);
     }
     if(cur.length)pages.push({words:cur,width:curW});
-    /* per-ayah segments: page + word-proportional fraction of its audio */
+    /* Per-ayah segments: page + fraction of the ayah's SPEECH window.
+       Weighted by rendered word width (long words take longer to recite),
+       and boundaries biased LATE (p^0.85) because reciters pause and
+       stretch endings: text must never run ahead of the voice. */
     const segs={},totals={};
-    words.forEach(wd=>totals[wd.a]=(totals[wd.a]||0)+1);
+    words.forEach(wd=>totals[wd.a]=(totals[wd.a]||0)+wd.w);
     pages.forEach((pg,pi)=>{
       const per={};
-      pg.words.forEach(wd=>per[wd.a]=(per[wd.a]||0)+1);
+      pg.words.forEach(wd=>per[wd.a]=(per[wd.a]||0)+wd.w);
       for(const a in per)(segs[a]=segs[a]||[]).push({page:pi,n:per[a]});
     });
+    const bias=p=>Math.pow(Math.min(1,Math.max(0,p)),0.85);
     for(const a in segs){
       let acc=0;const tot=totals[a]||1;
-      segs[a].forEach(x=>{x.f0=acc/tot;acc+=x.n;x.f1=acc/tot;});
+      segs[a].forEach(x=>{x.f0=bias(acc/tot);acc+=x.n;x.f1=bias(acc/tot);});
+      segs[a][segs[a].length-1].f1=1; /* last page holds to speech end */
     }
     const plan={pages,lines:pages,segs,size,space,W,H,scale};
     if(planKeyNow()===key){planCache=plan;planKey=key;}
@@ -596,6 +601,49 @@ function buildTimeline(){
   }
 }
 
+/* ---------- Ayah audio: preload + real durations + speech window ----------
+   Everyayah MP3s carry leading silence (0.3-1.0s) and internal pauses.
+   Timing pages from t=0 by word count made text run ahead of the voice.
+   So: download each ayah first, decode it, find where speech actually
+   starts/ends (RMS threshold), and map page boundaries inside that
+   window only. The last page of an ayah holds until its audio ends. */
+function analyzeSpeech(buf){
+  const ch=buf.getChannelData(0),sr=buf.sampleRate,win=Math.floor(sr*0.02);
+  let peak=0;const rms=[];
+  for(let i=0;i+win<=ch.length;i+=win){
+    let sum=0;for(let j=i;j<i+win;j+=4)sum+=ch[j]*ch[j];
+    const r=Math.sqrt(sum/(win/4));rms.push(r);if(r>peak)peak=r;
+  }
+  const thr=Math.max(0.008,peak*0.06);
+  let first=rms.findIndex(r=>r>thr),last=rms.length-1;
+  while(last>first&&rms[last]<=thr)last--;
+  if(first<0)return{start:0,end:buf.duration};
+  return{start:first*0.02,end:Math.min(buf.duration,(last+1)*0.02+0.05)};
+}
+const ayahAudioCache={};
+async function loadAyahAudio(folder,s,from,count){
+  const key=[folder,s,from,count].join(':');
+  if(ayahAudioCache[key])return ayahAudioCache[key];
+  const actx=new (window.AudioContext||window.webkitAudioContext)();
+  try{
+    const items=[];
+    for(let i=0;i<count;i++){
+      const res=await fetch(audioUrl(folder,s,from+i));
+      if(!res.ok)throw new Error('audio '+res.status);
+      const raw=await res.arrayBuffer();
+      const buf=await actx.decodeAudioData(raw.slice(0));
+      const sp=analyzeSpeech(buf);
+      items.push({url:URL.createObjectURL(new Blob([raw],{type:'audio/mpeg'})),
+        duration:buf.duration,speechStart:sp.start,speechEnd:sp.end});
+    }
+    ayahAudioCache[key]=items;return items;
+  }finally{actx.close().catch(()=>{});}
+}
+function speechFrac(item,t){
+  const span=Math.max(0.01,item.speechEnd-item.speechStart);
+  return Math.min(1,Math.max(0,(t-item.speechStart)/span));
+}
+
 /* ---------- Preview playback ---------- */
 const player=new Audio();player.crossOrigin='anonymous';
 let rafId=null;
@@ -608,28 +656,39 @@ async function playPreview(){
   if(state.playing){stopPlayback();refreshPreview();return;}
   if(state.duaText){status('وضع الدعاء دون صوت، استخدم تصدير الفيديو.');return;}
   const {s,from,count}=selection(),folder=$('reciter').value;
-  await ensurePlan();
   state.playing=true;$('playBtn').textContent='⏸ إيقاف المعاينة';
+  status('جارٍ تحميل صوت الآيات وضبط التزامن…');
+  let items;
+  try{await ensurePlan();items=await loadAyahAudio(folder,s,from,count);}
+  catch(e){status('تعذّر تحميل الصوت، تحقق من الإنترنت.');stopPlayback();return;}
+  if(!state.playing)return;
+  status('المعاينة تعمل: الصفحة تتغير مع صوت القارئ.');
+  /* Page changes are driven ONLY by the audio clock (player.currentTime)
+     mapped into the ayah's real speech window. No independent timers. */
   const tick=async()=>{
     if(!state.playing)return;
     const r=RATIOS[state.ratio];
-    const ai=state.currentAyah-from;
-    const frac=player.duration?player.currentTime/player.duration:0;
+    const ai=state.currentAyah-from,item=items[ai];
+    const frac=item?speechFrac(item,player.currentTime):0;
     const li=lineForAyahFrac(state.currentAyah,frac);
     if(li!==state.current)goToPage(li);
     const prog=(ai+frac)/count;
     await drawScene(pctx,r.pw,r.ph,state.current,prog,currentTrans(),state.currentAyah);
     if(state.playing)rafId=requestAnimationFrame(tick);
   };
-  const playOne=i=>{
+  const playOne=async i=>{
     if(!state.playing)return;
     if(i>=count){stopPlayback();state.currentAyah=from;goToPage(0);refreshPreview();status('انتهت المعاينة.');return;}
-    const pa=state.currentAyah;state.currentAyah=from+i;goToPage(firstLineOfAyah(from+i),pa);
-    player.src=audioUrl(folder,s,from+i);
-    player.play().catch(()=>{status('تعذّر تشغيل الصوت، تحقق من الإنترنت.');stopPlayback();});
+    player.src=items[i].url; /* preloaded blob: starts instantly, no network gap */
+    try{await player.play();}
+    catch(e){status('تعذّر تشغيل الصوت، تحقق من الإنترنت.');stopPlayback();return;}
+    /* Flip to the next ayah's first page only once its audio is playing,
+       never while it is still loading. */
+    const pa=state.currentAyah;state.currentAyah=from+i;
+    goToPage(firstLineOfAyah(from+i),pa);
   };
   player.onended=()=>playOne(state.currentAyah-from+1);
-  playOne(state.currentAyah>=from+count?0:state.currentAyah-from);
+  await playOne(state.currentAyah>=from+count?0:state.currentAyah-from);
   tick();
 }
 $('playBtn').onclick=playPreview;
@@ -663,6 +722,7 @@ async function exportVideo(){
         const res=await fetch(audioUrl(folder,s,from+i));
         if(!res.ok)throw new Error('audio '+res.status);
         const buf=await actx.decodeAudioData(await res.arrayBuffer());
+        buf._speech=analyzeSpeech(buf);
         buffers.push(buf);total+=buf.duration;
         fill.style.width=((i+1)/count*30)+'%';
       }
@@ -672,15 +732,22 @@ async function exportVideo(){
     const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
     const done=new Promise(res=>rec.onstop=res);
     if(state.bgVideo){state.bgVideo.currentTime=0;state.bgVideo.play().catch(()=>{});}
-    rec.start(250);
-    const t0=performance.now();
+    /* Schedule audio on the AudioContext clock and drive video frames from
+       that same clock, so text can never drift ahead of the voice.
+       (Previously frames used performance.now() started before resume(),
+       putting text ahead of audio by the resume delay.) */
+    let audioStartAt=null;
     if(actx){
       await actx.resume();
-      let at=actx.currentTime+0.15;
+      audioStartAt=actx.currentTime+0.25;
+      let at=audioStartAt;
       for(const buf of buffers){
         const src=actx.createBufferSource();src.buffer=buf;src.connect(dest);src.start(at);at+=buf.duration;
       }
+      total+=0.25; /* lead-in before first ayah audio */
     }
+    rec.start(250);
+    const t0=performance.now();
     status('جارٍ تصدير الفيديو… لا تغلق الصفحة');
     await new Promise(resolve=>{
       const frame=async()=>{
@@ -688,14 +755,16 @@ async function exportVideo(){
         let idx=0,trans=null,curAyah=selection().from;
         if(buffers.length){
           const {s,from}=selection();
-          let acc=0,ai=0;const elA=Math.max(0,el-0.15);
+          let acc=0,ai=0;
+          const elA=Math.max(0,actx.currentTime-audioStartAt); /* audio clock */
           for(let i=0;i<buffers.length;i++){if(elA<acc+buffers[i].duration){ai=i;break;}acc+=buffers[i].duration;ai=i;}
-          const into=elA-acc,dur=buffers[ai].duration,frac=dur?into/dur:0;
+          const into=elA-acc,sp=buffers[ai]._speech||{start:0,end:buffers[ai].duration};
+          const frac=speechFrac({speechStart:sp.start,speechEnd:sp.end},into);
           curAyah=from+ai;
           idx=lineForAyahFrac(curAyah,frac);
-          /* transition from previous distinct line, timed from this line's start */
+          /* transition starts AT the boundary, never before it */
           const seg=(linePlan().segs[curAyah]||[]).find(x=>x.page===idx);
-          const lineStart=acc+(seg?seg.f0*dur:0);
+          const lineStart=acc+sp.start+(seg?seg.f0*(sp.end-sp.start):0);
           const sharedPrev=linePlan().pages[idx]&&linePlan().pages[idx].words.some(w=>w.a<curAyah);
           if(idx>0&&!sharedPrev&&elA-lineStart<TRANS_MS/1000){
             const pw=linePlan().pages[idx-1].words;
