@@ -190,7 +190,7 @@ footer .brand{font-size:1.3rem}
     <div class="monitor">
       <canvas id="preview" width="720" height="1280"></canvas>
       <div class="timeline" id="timeline"></div>
-      <p style="text-align:center;color:var(--muted);margin:0 0 10px">سطر واحد من المصحف في كل صفحة، ينتقل إلى السطر التالي مع صوت الآية، والآية الجارية مظللة بالذهبي</p>
+      <p style="text-align:center;color:var(--muted);margin:0 0 10px">سطر واحد في كل صفحة، وكبّر النص كما تريد: الكلمات التي تخرج عن الإطار تنتقل إلى الصفحة التالية، والآية الجارية مظللة بالذهبي</p>
       <div class="controls">
         <button class="btn btn-ghost" id="playBtn" type="button">▶ معاينة بالصوت</button>
         <button class="btn btn-gold" id="exportBtn" type="button">تصدير الفيديو</button>
@@ -338,36 +338,72 @@ function loadPageFont(page){
 }
 const ayahData=(s,a)=>AYAT[s][a-1];
 
-/* ---------- One mushaf line per page ---------- */
-/* MLINES[page] = [ [ [surah,ayah,glyphs], ...parts ], ...lines ] from the Warsh app.
-   A screen shows exactly ONE mushaf line; the current ayah's part is gold. */
-let planCache=null,planKey='';
-function linePlan(){
-  const {s,from,to}=selection(),key=s+':'+from+'-'+to;
-  if(planCache&&planKey===key)return planCache;
-  const p0=ayahData(s,from).p,p1=ayahData(s,to).p,lines=[];
-  for(let pg=p0;pg<=p1;pg++){
-    for(const parts of (MLINES[pg]||[])){
-      if(parts.some(x=>x[0]===s&&x[1]>=from&&x[1]<=to))
-        lines.push({page:pg,parts:parts.map(x=>({s:x[0],a:x[1],g:x[2]}))});
-    }
-  }
-  /* per-ayah segments: which line, and glyph-proportional fraction of its audio */
-  const segs={};
-  lines.forEach((ln,li)=>ln.parts.forEach(pt=>{
-    if(pt.s===s&&pt.a>=from&&pt.a<=to)(segs[pt.a]=segs[pt.a]||[]).push({line:li,g:[...pt.g].length});
-  }));
-  for(const a in segs){
-    const tot=segs[a].reduce((t,x)=>t+x.g,0)||1;let acc=0;
-    segs[a].forEach(x=>{x.f0=acc/tot;acc+=x.g;x.f1=acc/tot;});
-  }
-  planCache={lines,segs};planKey=key;return planCache;
+/* ---------- Reflow pagination: one wrapped line per page ---------- */
+/* The text-size slider sets an ABSOLUTE font size (no shrink-to-fit).
+   Words (Warsh glyphs) flow right-to-left and wrap at the frame width;
+   whatever does not fit moves to the next line, shown on the next page.
+   Bigger text = fewer words per page = more pages. */
+let planCache=null,planKey='',planPromise=null,planPromiseKey='';
+const measureCtx=document.createElement('canvas').getContext('2d');
+function baseFontSize(W,H){return Math.min(W,H)*0.085;}
+function planKeyNow(){
+  const {s,from,to}=selection();
+  return [s,from,to,state.ratio,$('fontScale').value].join(':');
 }
+async function ensurePlan(){
+  const key=planKeyNow();
+  if(planCache&&planKey===key)return planCache;
+  if(planPromise&&planPromiseKey===key)return planPromise;
+  planPromiseKey=key;
+  planPromise=(async()=>{
+    const {s,from,to}=selection();
+    const r=RATIOS[state.ratio],W=r.pw,H=r.ph;
+    const scale=+$('fontScale').value/100;
+    const size=baseFontSize(W,H)*scale; /* absolute size, never shrunk to fit */
+    const maxW=W*0.92,space=size*0.28;
+    const pagesOfFont=new Set();
+    for(let a=from;a<=to;a++)pagesOfFont.add(ayahData(s,a).p);
+    for(const pg of pagesOfFont)await loadPageFont(pg);
+    /* word sequence: one glyph = one word, in mushaf order */
+    const words=[];
+    for(let a=from;a<=to;a++){
+      const d=ayahData(s,a);
+      measureCtx.font=size+'px MushafP'+d.p;
+      for(const g of [...d.g])words.push({s,a,g,page:d.p,w:measureCtx.measureText(g).width});
+    }
+    /* greedy wrap: a word that would cross the frame moves to the next page */
+    const pages=[];let cur=[],curW=0;
+    for(const wd of words){
+      const add=(cur.length?space:0)+wd.w;
+      if(cur.length&&curW+add>maxW){pages.push({words:cur,width:curW});cur=[];curW=0;}
+      curW+=(cur.length?space:0)+wd.w;cur.push(wd);
+    }
+    if(cur.length)pages.push({words:cur,width:curW});
+    /* per-ayah segments: page + word-proportional fraction of its audio */
+    const segs={},totals={};
+    words.forEach(wd=>totals[wd.a]=(totals[wd.a]||0)+1);
+    pages.forEach((pg,pi)=>{
+      const per={};
+      pg.words.forEach(wd=>per[wd.a]=(per[wd.a]||0)+1);
+      for(const a in per)(segs[a]=segs[a]||[]).push({page:pi,n:per[a]});
+    });
+    for(const a in segs){
+      let acc=0;const tot=totals[a]||1;
+      segs[a].forEach(x=>{x.f0=acc/tot;acc+=x.n;x.f1=acc/tot;});
+    }
+    const plan={pages,lines:pages,segs,size,space,W,H,scale};
+    if(planKeyNow()===key){planCache=plan;planKey=key;}
+    return plan;
+  })();
+  try{return await planPromise;}
+  finally{if(planPromiseKey===key){planPromise=null;planPromiseKey='';}}
+}
+function linePlan(){return planCache||{pages:[],lines:[],segs:{}};}
 function lineForAyahFrac(a,frac){
   const seg=(linePlan().segs[a]||[]).find(x=>frac>=x.f0&&frac<x.f1)||(linePlan().segs[a]||[]).slice(-1)[0];
-  return seg?seg.line:0;
+  return seg?seg.page:0;
 }
-function firstLineOfAyah(a){const sg=linePlan().segs[a];return sg&&sg.length?sg[0].line:0;}
+function firstLineOfAyah(a){const sg=linePlan().segs[a];return sg&&sg.length?sg[0].page:0;}
 
 
 /* ---------- Background presets (generated, no stock) ---------- */
@@ -440,40 +476,6 @@ function coverDraw(ctx,img,iw,ih,W,H){
   const sc=Math.max(W/iw,H/ih),w=iw*sc,h=ih*sc;
   ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h);
 }
-/* Wrap word-glyphs into lines and draw right-to-left, glyph by glyph. */
-function drawGlyphText(ctx,glyphs,page,W,H,scale,color,dx){dx=dx||0;
-  let size=Math.min(W,H)*0.105*scale;
-  const maxW=W*0.86, chars=[...glyphs];
-  let lines=[];
-  for(let attempt=0;attempt<8;attempt++){
-    ctx.font=size+'px MushafP'+page;
-    const space=size*0.28;lines=[];let line=[],lineW=0;
-    for(const ch of chars){
-      const w=ctx.measureText(ch).width;
-      if(line.length&&lineW+space+w>maxW){lines.push({chars:line,width:lineW});line=[];lineW=0;}
-      lineW+= (line.length?space:0)+w; line.push({ch,w});
-    }
-    if(line.length)lines.push({chars:line,width:lineW});
-    if(lines.length*size*1.9<=H*0.68||size<24)break;
-    size*=0.88;
-  }
-  ctx.font=size+'px MushafP'+page;
-  ctx.fillStyle=color;ctx.textBaseline='middle';ctx.textAlign='left';ctx.direction='ltr';
-  ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=size*0.12;ctx.shadowOffsetY=size*0.03;
-  const lineH=size*1.9,totalH=lines.length*lineH;
-  /* Text block exactly centered: horizontally (each line) and vertically (whole block) */
-  let y=H/2-totalH/2+lineH/2;
-  for(const line of lines){
-    let x=W/2+dx+line.width/2; /* right edge of the centered line */
-    line.chars.forEach(({ch,w},i)=>{
-      x-=w;ctx.fillText(ch,x,y);
-      if(i<line.chars.length-1)x-=size*0.28;
-    });
-    y+=lineH;
-  }
-  ctx.textAlign='center';ctx.direction='rtl';
-  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-}
 function drawWrappedText(ctx,text,W,H,scale,color){
   let size=Math.min(W,H)*0.062*scale;
   const maxW=W*0.84;let lines=[];
@@ -495,52 +497,39 @@ function drawWrappedText(ctx,text,W,H,scale,color){
   for(const l of lines){ctx.fillText(l,W/2,y);y+=lineH;}
   ctx.shadowBlur=0;
 }
-/* One mushaf line per page: drawLinePage shows exactly ONE line (lineIdx),
-   centered, with the current ayah's glyphs highlighted gold. */
+/* One wrapped line per page at the user's absolute text size, centered,
+   with the current ayah's words highlighted gold. */
 async function drawLinePage(ctx,W,H,lineIdx,alpha,dx,curAyah){
-  const color=$('textColor').value, scale=+$('fontScale').value/100;
-  const {s}=selection(), plan=linePlan(), ln=plan.lines[lineIdx]||plan.lines[0];
-  if(!ln)return;
-  await loadPageFont(ln.page);
+  const color=$('textColor').value;
+  const {s}=selection(), plan=await ensurePlan();
+  lineIdx=Math.max(0,Math.min(lineIdx,plan.pages.length-1));
+  const pg=plan.pages[lineIdx];
+  if(!pg)return;
+  const k=W/plan.W; /* preview/export share pagination; size scales with frame */
+  const size=plan.size*k, space=plan.space*k, total=pg.width*k;
   ctx.save();ctx.globalAlpha=alpha;ctx.textAlign='center';ctx.direction='rtl';
   ctx.font='700 '+Math.min(W,H)*0.052+'px Amiri, serif';ctx.fillStyle='#e6c77e';
   ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=12;
   ctx.fillText(SURAHS[s-1].name,W/2+dx,H*0.11);ctx.shadowBlur=0;
-  /* measure the single line, shrink to fit width */
-  let size=Math.min(W,H)*0.17*scale;
-  const measure=()=>{
-    ctx.font=size+'px MushafP'+ln.page;
-    const space=size*0.28;let total=0;const parts=[];
-    for(const pt of ln.parts){
-      const chars=[...pt.g].map(ch=>({ch,w:ctx.measureText(ch).width}));
-      const w=chars.reduce((t,c)=>t+c.w,0)+space*Math.max(0,chars.length-1);
-      parts.push({pt,chars,w});total+=w;
-    }
-    return {parts,total:total+space*Math.max(0,parts.length-1),space};
-  };
-  let m=measure();
-  while(m.total>W*0.94&&size>20){size*=0.92;m=measure();}
-  ctx.font=size+'px MushafP'+ln.page;
+  ctx.font=size+'px MushafP'+pg.words[0].page;
   ctx.textBaseline='middle';ctx.textAlign='left';ctx.direction='ltr';
   ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=size*0.12;ctx.shadowOffsetY=size*0.03;
-  let x=W/2+dx+m.total/2;const y=H/2;
-  m.parts.forEach(({pt,chars},pi)=>{
-    ctx.fillStyle=(pt.s===s&&pt.a===curAyah)?'#e6c77e':color;
-    chars.forEach(({ch,w},i)=>{
-      x-=w;ctx.fillText(ch,x,y);
-      if(i<chars.length-1)x-=m.space;
-    });
-    if(pi<m.parts.length-1)x-=m.space;
+  let x=W/2+dx+total/2;const y=H/2;
+  pg.words.forEach((wd,i)=>{
+    ctx.font=size+'px MushafP'+wd.page;
+    ctx.fillStyle=(wd.s===s&&wd.a===curAyah)?'#e6c77e':color;
+    const w=wd.w*k;x-=w;ctx.fillText(wd.g,x,y);
+    if(i<pg.words.length-1)x-=space;
   });
   ctx.textAlign='center';ctx.direction='rtl';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-  const label='السطر '+arNum(lineIdx+1)+' من '+arNum(plan.lines.length)+' • الآية '+arNum(curAyah)+' • '+reciterName();
+  const label='الصفحة '+arNum(lineIdx+1)+' من '+arNum(plan.pages.length)+' • الآية '+arNum(curAyah)+' • '+reciterName();
   ctx.font='700 '+Math.min(W,H)*0.034+'px Cairo, sans-serif';
   const tw=ctx.measureText(label).width+Math.min(W,H)*0.07;
   ctx.fillStyle='rgba(0,0,0,.45)';
   roundRect(ctx,W/2+dx-tw/2,H*0.885,tw,Math.min(W,H)*0.062,Math.min(W,H)*0.031);ctx.fill();
   ctx.fillStyle='#ece7da';ctx.textBaseline='middle';
   ctx.fillText(label,W/2+dx,H*0.885+Math.min(W,H)*0.033);
-  const count=plan.lines.length;
+  const count=plan.pages.length;
   if(count>1&&count<=40){
     const r=Math.min(W,H)*0.008,gap=r*3.4,x0=W/2+dx-gap*(count-1)/2,dy=H*0.962;
     for(let i=0;i<count;i++){
@@ -588,6 +577,8 @@ async function refreshPreview(){
   const r=RATIOS[state.ratio];
   if(preview.width!==r.pw){preview.width=r.pw;preview.height=r.ph;}
   const token=++drawToken;
+  if(!state.duaText){const plan=await ensurePlan();
+    if(state.current>=plan.pages.length)state.current=Math.max(0,plan.pages.length-1);}
   await drawScene(pctx,r.pw,r.ph,state.current,null,currentTrans(),state.currentAyah);
   if(token!==drawToken)return;
   buildTimeline();
@@ -617,7 +608,7 @@ async function playPreview(){
   if(state.playing){stopPlayback();refreshPreview();return;}
   if(state.duaText){status('وضع الدعاء دون صوت، استخدم تصدير الفيديو.');return;}
   const {s,from,count}=selection(),folder=$('reciter').value;
-  for(const ln of linePlan().lines)await loadPageFont(ln.page);
+  await ensurePlan();
   state.playing=true;$('playBtn').textContent='⏸ إيقاف المعاينة';
   const tick=async()=>{
     if(!state.playing)return;
@@ -675,7 +666,7 @@ async function exportVideo(){
         buffers.push(buf);total+=buf.duration;
         fill.style.width=((i+1)/count*30)+'%';
       }
-      for(const ln of linePlan().lines)await loadPageFont(ln.page);
+      await ensurePlan();
     }else total=8;
     const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12000000,audioBitsPerSecond:160000});
     const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
@@ -703,10 +694,13 @@ async function exportVideo(){
           curAyah=from+ai;
           idx=lineForAyahFrac(curAyah,frac);
           /* transition from previous distinct line, timed from this line's start */
-          const seg=(linePlan().segs[curAyah]||[]).find(x=>x.line===idx);
+          const seg=(linePlan().segs[curAyah]||[]).find(x=>x.page===idx);
           const lineStart=acc+(seg?seg.f0*dur:0);
-          if(idx>0&&elA-lineStart<TRANS_MS/1000)
-            trans={prev:idx-1,prevAyah:curAyah,t:Math.max(0,(elA-lineStart)/(TRANS_MS/1000))};
+          const sharedPrev=linePlan().pages[idx]&&linePlan().pages[idx].words.some(w=>w.a<curAyah);
+          if(idx>0&&!sharedPrev&&elA-lineStart<TRANS_MS/1000){
+            const pw=linePlan().pages[idx-1].words;
+            trans={prev:idx-1,prevAyah:pw[pw.length-1].a,t:Math.max(0,(elA-lineStart)/(TRANS_MS/1000))};
+          }
         }
         await drawScene(ctx,r.ew,r.eh,idx,Math.min(1,el/total),trans,curAyah);
         fill.style.width=(30+Math.min(1,el/total)*70)+'%';
@@ -740,17 +734,28 @@ SURAHS.forEach(su=>{
   surahSel.appendChild(o);
 });
 surahSel.value=18;$('fromAyah').value=1;$('toAyah').value=3;
-function onSelectionChange(){
+async function onSelectionChange(){
   state.duaText=null;state.current=0;stopPlayback();planCache=null;
   const {s,from,to}=selection();
   $('fromAyah').value=from;$('toAyah').value=to;state.currentAyah=from;
   $('fromAyah').max=$('toAyah').max=SURAHS[s-1].ayahs;
+  const plan=await ensurePlan();
   refreshPreview();
-  status(SURAHS[s-1].name+'، الآيات '+arNum(from)+' إلى '+arNum(to)+'، '+arNum(linePlan().lines.length)+' سطرًا من المصحف الورشي، سطر واحد في كل صفحة.');
+  status(SURAHS[s-1].name+'، الآيات '+arNum(from)+' إلى '+arNum(to)+'، '+arNum(plan.pages.length)+' صفحة بحجم نص '+arNum($('fontScale').value)+'٪، سطر واحد في كل صفحة.');
 }
 ['surah','fromAyah','toAyah','reciter'].forEach(id=>$(id).addEventListener('change',onSelectionChange));
 $('dim').addEventListener('input',e=>{$('dimVal').textContent=e.target.value+'%';refreshPreview();});
-$('fontScale').addEventListener('input',e=>{$('fsVal').textContent=e.target.value+'%';refreshPreview();});
+let fsToken=0;
+async function onFontScale(){
+  $('fsVal').textContent=$('fontScale').value+'%';
+  const token=++fsToken;
+  const plan=await ensurePlan();
+  if(token!==fsToken)return;
+  state.current=firstLineOfAyah(state.currentAyah);
+  status('حجم النص '+arNum($('fontScale').value)+'٪ — '+arNum(plan.pages.length)+' صفحة، سطر واحد في كل صفحة.');
+  refreshPreview();
+}
+$('fontScale').addEventListener('input',onFontScale);
 $('textColor').addEventListener('change',refreshPreview);
 const presetBox=$('bgPresets');
 function clearBgSelection(){
@@ -835,14 +840,15 @@ $('bgUpload').addEventListener('change',e=>{
 /* Text size +/- buttons */
 function setFontScale(v){
   v=Math.max(50,Math.min(200,v));
-  $('fontScale').value=v;$('fsVal').textContent=v+'%';refreshPreview();
+  $('fontScale').value=v;onFontScale();
 }
 $('fsPlus').onclick=()=>setFontScale(+$('fontScale').value+10);
 $('fsMinus').onclick=()=>setFontScale(+$('fontScale').value-10);
 $('ratios').querySelectorAll('button').forEach(b=>b.onclick=()=>{
   state.ratio=b.dataset.r;
   $('ratios').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-  refreshPreview();
+  planCache=null;
+  ensurePlan().then(()=>{state.current=firstLineOfAyah(state.currentAyah);refreshPreview();});
 });
 
 /* ---------- Ayah search ---------- */
