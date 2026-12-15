@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قرآن ريلز ورش | صانع فيديوهات القرآن الكريم برواية ورش</title>
+<meta name="description" content="اصنع فيديوهات قرآنية قصيرة بخطوط المصحف الشريف برواية ورش عن نافع، بأصوات مقرئين، وخلفيات جميلة، وصدّرها جاهزة للنشر.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070d0b;--bg2:#0b1311;--card:#0e1916;--card2:#12211c;--text:#ece7da;--muted:#9aa79f;--gold:#c9a24b;--gold2:#e6c77e;--teal:#1f4b41;--border:rgba(201,162,75,.22);--radius:18px}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Cairo',sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(201,162,75,.10),transparent 60%),radial-gradient(700px 420px at -10% 110%,rgba(31,75,65,.35),transparent 60%),var(--bg);color:var(--text);line-height:1.8}
+a{color:var(--gold2);text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+header{position:sticky;top:0;z-index:50;background:rgba(7,13,11,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;flex-wrap:wrap}
+.brand{font-family:'Amiri',serif;font-size:1.5rem;font-weight:700;color:var(--gold2)}
+.brand small{display:block;font-family:'Cairo',sans-serif;font-size:.72rem;color:var(--muted);font-weight:600}
+.nav nav{display:flex;gap:18px;flex-wrap:wrap;font-weight:700;font-size:.95rem}
+.nav nav a{color:var(--text)} .nav nav a:hover{color:var(--gold2)}
+.hero{text-align:center;padding:64px 0 40px}
+.eyebrow{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:4px 16px;color:var(--gold2);font-weight:700;font-size:.85rem;background:rgba(201,162,75,.07)}
+.hero h1{font-family:'Amiri',serif;font-size:clamp(2.6rem,8vw,4.6rem);line-height:1.3;color:var(--gold2);text-shadow:0 2px 28px rgba(201,162,75,.25);margin:14px 0 6px}
+.hero p{color:var(--muted);max-width:680px;margin:0 auto 22px;font-size:1.05rem}
+.btn{display:inline-flex;align-items:center;gap:8px;border:none;cursor:pointer;font-family:inherit;font-weight:800;font-size:1rem;border-radius:999px;padding:12px 28px;transition:.2s}
+.btn-gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#241a05;box-shadow:0 6px 22px rgba(201,162,75,.35)}
+.btn-gold:hover{transform:translateY(-2px)}
+.btn-ghost{background:rgba(201,162,75,.08);color:var(--gold2);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--gold)}
+.btn[disabled]{opacity:.55;cursor:wait;transform:none}
+.stats{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:34px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 26px;min-width:130px}
+.stat b{display:block;font-size:1.5rem;color:var(--gold2)} .stat span{color:var(--muted);font-size:.85rem;font-weight:700}
+section{padding:44px 0}
+.sec-head{text-align:center;margin-bottom:28px}
+.sec-head h2{font-family:'Amiri',serif;font-size:clamp(1.8rem,5vw,2.5rem);color:var(--gold2)}
+.sec-head p{color:var(--muted)}
+.studio{display:grid;grid-template-columns:1fr 380px;gap:22px;align-items:start}
+.panel{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.panel h3{color:var(--gold2);margin-bottom:12px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{font-size:.85rem;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+input,select,textarea{font-family:inherit;font-size:.95rem;font-weight:600;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--gold)}
+input[type=range]{padding:0;accent-color:var(--gold)}
+input[type=file]{font-size:.8rem;padding:8px}
+.search-results{margin-top:10px;display:flex;flex-direction:column;gap:8px;max-height:240px;overflow:auto}
+.search-results button{text-align:right;background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:10px 14px;cursor:pointer;font-family:'Amiri',serif;font-size:1.05rem;line-height:1.9}
+.search-results button:hover{border-color:var(--gold)}
+.search-results .ref{color:var(--gold2);font-family:'Cairo',sans-serif;font-size:.78rem;font-weight:800;display:block}
+.bg-presets{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.bg-presets button{width:52px;height:52px;border-radius:14px;border:2px solid transparent;cursor:pointer}
+.bg-presets button.on{border-color:var(--gold2);box-shadow:0 0 0 2px rgba(201,162,75,.4)}
+.ratios{display:flex;gap:10px}
+.ratios button{flex:1;background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:10px;cursor:pointer;font-family:inherit;font-weight:800}
+.ratios button.on{border-color:var(--gold);color:var(--gold2);background:rgba(201,162,75,.1)}
+.monitor{position:sticky;top:86px;text-align:center}
+.monitor canvas{max-width:100%;max-height:62vh;width:auto;border-radius:20px;border:1px solid var(--border);box-shadow:0 18px 50px rgba(0,0,0,.55);background:#000}
+.timeline{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.timeline button{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:4px 14px;cursor:pointer;font-family:inherit;font-weight:800}
+.timeline button.on{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#241a05;border-color:transparent}
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#status{color:var(--muted);font-size:.9rem;margin-top:12px;min-height:1.6em}
+.progress{height:8px;background:var(--bg2);border-radius:99px;overflow:hidden;margin-top:10px;display:none}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .3s}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card h3{color:var(--gold2);margin-bottom:8px}
+.card .dua{font-family:'Amiri',serif;font-size:1.15rem;line-height:2.1}
+.chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:22px}
+.chips button{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:8px 20px;cursor:pointer;font-family:inherit;font-weight:800}
+.chips button.on{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#241a05}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.name{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center}
+.name b{font-family:'Amiri',serif;font-size:1.3rem;color:var(--gold2);display:block}
+.name span{color:var(--muted);font-size:.82rem}
+.big-count{font-size:3.4rem;font-weight:900;color:var(--gold2);text-align:center;line-height:1.2}
+.athkar-item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.athkar-item .t{font-family:'Amiri',serif;font-size:1.05rem}
+.athkar-item button{background:rgba(201,162,75,.12);border:1px solid var(--border);color:var(--gold2);border-radius:999px;min-width:64px;padding:6px 12px;cursor:pointer;font-family:inherit;font-weight:900}
+.ayah-day{font-size:2rem;line-height:2.2;text-align:center;padding:10px 0}
+details{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:800;color:var(--gold2)}
+details p{color:var(--muted);margin-top:8px}
+footer{border-top:1px solid var(--border);padding:34px 0;text-align:center;color:var(--muted)}
+footer .brand{font-size:1.3rem}
+@media(max-width:900px){.studio{grid-template-columns:1fr}.monitor{position:static}}
+#fontLoading{position:fixed;bottom:18px;inset-inline-start:18px;z-index:99;background:var(--card2);border:1px solid var(--gold);color:var(--gold2);border-radius:999px;padding:8px 18px;font-weight:800;font-size:.9rem;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="brand">۞ قرآن ريلز ورش<small>برواية ورش عن نافع</small></div>
+  <nav>
+    <a href="#studio">الاستوديو</a><a href="#duas">الأدعية</a><a href="#tools">الأدوات</a><a href="#faq">الأسئلة الشائعة</a>
+  </nav>
+</div></header>
+
+<div class="wrap hero">
+  <span class="eyebrow">۞ بخطوط المصحف الشريف برواية ورش</span>
+  <h1>القرآن الكريم</h1>
+  <p>اصنع فيديوهات قرآنية قصيرة جاهزة للنشر: اختر السورة والآيات والمقرئ والخلفية، وعاين النتيجة مباشرة، ثم صدّر الفيديو بجودة عالية.</p>
+  <a class="btn btn-gold" href="#studio">ابدأ صناعة الفيديو</a>
+  <div class="stats">
+    <div class="stat"><b>١١٤</b><span>سورة</span></div>
+    <div class="stat"><b>٦٢٣٦</b><span>آية</span></div>
+    <div class="stat"><b>٦٠٤</b><span>صفحة بخطوطها</span></div>
+    <div class="stat"><b>٣ + ٣</b><span>مقرئين ورش وحفص</span></div>
+  </div>
+</div>
+
+<section id="studio"><div class="wrap">
+  <div class="sec-head"><h2>استوديو صناعة الفيديو</h2><p>ابحث عن آية أو اختر السورة، ثم عاين وصدّر</p></div>
+  <div class="studio">
+    <div>
+      <div class="panel">
+        <h3>البحث عن آية بالكلمات</h3>
+        <input id="search" type="search" placeholder="اكتب كلمات من الآية… مثال: إن الله مع الصابرين">
+        <div class="search-results" id="searchResults"></div>
+      </div>
+      <div class="panel" style="margin-top:18px">
+        <h3>السورة والآيات والمقرئ</h3>
+        <div class="grid">
+          <label class="full" style="grid-column:1/-1">السورة<select id="surah"></select></label>
+          <label>من الآية<input id="fromAyah" type="number" min="1" value="1"></label>
+          <label>إلى الآية<input id="toAyah" type="number" min="1" value="3"></label>
+          <label style="grid-column:1/-1">المقرئ<select id="reciter">
+            <optgroup label="رواية ورش">
+              <option value="warsh/warsh_yassin_al_jazaery_64kbps">ياسين الجزائري — ورش</option>
+              <option value="warsh/warsh_Abdul_Basit_128kbps">عبد الباسط عبد الصمد — ورش</option>
+              <option value="warsh/warsh_ibrahim_aldosary_128kbps">إبراهيم الدوسري — ورش</option>
+            </optgroup>
+            <optgroup label="رواية حفص (إضافي)">
+              <option value="Yasser_Ad-Dussary_128kbps">ياسر الدوسري — حفص</option>
+              <option value="MaherAlMuaiqly128kbps">ماهر المعيقلي — حفص</option>
+              <option value="Ghamadi_40kbps">سعد الغامدي — حفص</option>
+            </optgroup>
+          </select></label>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:18px">
+        <h3>الخلفية والشكل</h3>
+        <label>خلفيات جاهزة</label>
+        <div class="bg-presets" id="bgPresets"></div>
+        <div class="grid" style="margin-top:14px">
+          <label>خلفية من عندك (صورة أو فيديو)<input id="bgUpload" type="file" accept="image/*,video/*"></label>
+          <label>تعتيم الخلفية <span id="dimVal">35%</span><input id="dim" type="range" min="0" max="85" value="35"></label>
+          <label>حجم خط الآيات <span id="fsVal">100%</span><input id="fontScale" type="range" min="60" max="150" value="100"></label>
+          <label>لون النص<select id="textColor"><option value="#ffffff">أبيض</option><option value="#e6c77e">ذهبي فاتح</option><option value="#f5eeda">كريمي</option></select></label>
+        </div>
+        <label style="margin-top:14px">أبعاد الفيديو</label>
+        <div class="ratios" id="ratios">
+          <button data-r="9:16" class="on">٩:١٦ ريلز</button>
+          <button data-r="16:9">١٦:٩ يوتيوب</button>
+          <button data-r="1:1">١:١ مربع</button>
+        </div>
+        <div class="controls" style="justify-content:flex-start;margin-top:16px">
+          <button class="btn btn-ghost" id="randomBg" type="button">خلفية عشوائية</button>
+        </div>
+      </div>
+    </div>
+    <div class="monitor">
+      <canvas id="preview" width="720" height="1280"></canvas>
+      <div class="timeline" id="timeline"></div>
+      <div class="controls">
+        <button class="btn btn-ghost" id="playBtn" type="button">▶ معاينة بالصوت</button>
+        <button class="btn btn-gold" id="exportBtn" type="button">تصدير الفيديو</button>
+      </div>
+      <div class="progress" id="progress"><i></i></div>
+      <div id="status">جارٍ تجهيز الاستوديو…</div>
+    </div>
+  </div>
+</div></section>
+
+<section id="duas"><div class="wrap">
+  <div class="sec-head"><h2>الأدعية</h2><p>أدعية مختارة، وصدّر أي دعاء فيديو بخلفية الاستوديو (دون صوت)</p></div>
+  <div class="chips" id="duaCats"></div>
+  <div class="cards" id="duaCards"></div>
+</div></section>
+
+<section id="tools"><div class="wrap">
+  <div class="sec-head"><h2>أدوات إيمانية</h2><p>مسبحة، أسماء الله الحسنى، آية اليوم، زكاة، ختمة، أذكار، والتاريخ الهجري</p></div>
+  <div class="cards">
+    <div class="card">
+      <h3>المسبحة الإلكترونية</h3>
+      <label>الذكر<select id="dhikr"><option>سبحان الله</option><option>الحمد لله</option><option>الله أكبر</option><option>لا إله إلا الله</option><option>أستغفر الله</option><option>اللهم صلِّ على محمد</option></select></label>
+      <div class="big-count" id="tasbeehCount">0</div>
+      <div class="controls">
+        <button class="btn btn-gold" id="tasbeehBtn" type="button">سبّح</button>
+        <button class="btn btn-ghost" id="tasbeehReset" type="button">تصفير</button>
+      </div>
+      <p style="color:var(--muted);text-align:center;margin-top:8px" id="tasbeehTotal"></p>
+    </div>
+    <div class="card">
+      <h3>آية اليوم</h3>
+      <div class="ayah-day" id="ayahDay">…</div>
+      <p style="text-align:center;color:var(--muted)" id="ayahDayRef"></p>
+      <div class="controls"><button class="btn btn-ghost" id="ayahDayPlay" type="button">▶ استمع بصوت ياسين الجزائري</button></div>
+    </div>
+    <div class="card">
+      <h3>التاريخ الهجري</h3>
+      <div class="big-count" style="font-size:1.7rem;font-family:'Amiri',serif" id="hijri">…</div>
+      <p style="text-align:center;color:var(--muted)" id="gregorian"></p>
+    </div>
+    <div class="card">
+      <h3>حاسبة الزكاة</h3>
+      <div class="grid">
+        <label>المال (دج)<input id="zMoney" type="number" min="0" value="0"></label>
+        <label>الذهب (غرام)<input id="zGold" type="number" min="0" value="0"></label>
+        <label>سعر غرام الذهب (دج)<input id="zGoldPrice" type="number" min="0" value="0"></label>
+        <label>الفضة (غرام)<input id="zSilver" type="number" min="0" value="0"></label>
+        <label>سعر غرام الفضة (دج)<input id="zSilverPrice" type="number" min="0" value="0"></label>
+      </div>
+      <p id="zakatOut" style="margin-top:12px;color:var(--gold2);font-weight:800"></p>
+      <p style="color:var(--muted);font-size:.85rem">النصاب: ٨٥ غرام ذهب أو ٥٩٥ غرام فضة، والزكاة ٢٫٥٪ إذا حال الحول.</p>
+    </div>
+    <div class="card">
+      <h3>خطة الختمة</h3>
+      <label>أختم في (يوم)<input id="khatmaDays" type="number" min="1" value="30"></label>
+      <p id="khatmaOut" style="margin-top:12px;color:var(--gold2);font-weight:800"></p>
+    </div>
+    <div class="card">
+      <h3>أذكار الصباح والمساء</h3>
+      <div class="chips" style="justify-content:flex-start;margin-bottom:14px">
+        <button id="athkarMorning" class="on" type="button">الصباح</button>
+        <button id="athkarEvening" type="button">المساء</button>
+      </div>
+      <div id="athkarList"></div>
+    </div>
+  </div>
+  <h3 style="text-align:center;color:var(--gold2);font-family:'Amiri',serif;font-size:1.8rem;margin:40px 0 20px">أسماء الله الحسنى</h3>
+  <div class="names" id="names"></div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <div class="sec-head"><h2>الأسئلة الشائعة</h2></div>
+  <details><summary>بأي رواية تُعرض الآيات؟</summary><p>بخطوط المصحف الشريف برواية ورش عن نافع، مأخوذة من برنامج المصحف الورشي: لكل صفحة من صفحات المصحف الـ٦٠٤ خطها الخاص، وتُحمَّل عند الحاجة فقط. والمقرئون الافتراضيون برواية ورش، مع مقرئي حفص كخيار إضافي.</p></details>
+  <details><summary>ما صيغة الفيديو المُصدَّر؟</summary><p>يُصدَّر الفيديو من متصفحك مباشرة بصيغة MP4 إن دعمها المتصفح، وإلا WebM، بأبعاد ١٠٨٠×١٩٢٠ للريلز أو ١٩٢٠×١٠٨٠ ليوتيوب أو ١٠٨٠×١٠٨٠ للمربع. التصدير يجري بسرعة التشغيل الحقيقية، فلا تغلق الصفحة حتى ينتهي.</p></details>
+  <details><summary>هل يحتاج الموقع إلى إنترنت؟</summary><p>نعم، لتحميل خطوط الصفحات وأصوات المقرئين عند الطلب. لا تُرفع ملفاتك إلى أي خادم: الخلفية التي تختارها من جهازك والفيديو المُصدَّر يبقيان عندك.</p></details>
+  <details><summary>هل أستطيع استعمال خلفية من عندي؟</summary><p>نعم، ارفع صورة أو فيديو من جهازك في قسم الخلفية، وسيُعرض خلف الآيات مع تعتيم تتحكم فيه.</p></details>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="brand">۞ قرآن ريلز ورش</div>
+  <p>صدقة جارية، فالدالّ على الخير كفاعله. الآيات بخطوط المصحف برواية ورش، والتلاوة بأصوات المقرئين المذكورين.</p>
+</div></footer>
+
+<div id="fontLoading">جارٍ تحميل خطوط المصحف…</div>
+<script src="quran-warsh.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const SURAHS=window.QURAN_SURAHS, AYAT=window.QURAN_AYAT;
+const pad3=n=>String(n).padStart(3,'0');
+const audioUrl=(folder,s,a)=>'https://everyayah.com/data/'+folder+'/'+pad3(s)+pad3(a)+'.mp3';
+const arNum=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+
+/* ---------- Warsh page fonts (lazy, zip chunks) ---------- */
+/* 605 woff2 fonts packed in 3 root zip chunks; manifest: page range -> chunk */
+const FONT_CHUNKS=[[1,201,'fonts-1.zip'],[202,400,'fonts-2.zip'],[401,604,'fonts-3.zip']];
+const fontCache={},chunkCache={};
+let fontLoadingCount=0;
+function fontLoading(on){
+  fontLoadingCount=Math.max(0,fontLoadingCount+(on?1:-1));
+  const el=$('fontLoading');if(el)el.style.display=fontLoadingCount?'block':'none';
+}
+function chunkFor(page){for(const c of FONT_CHUNKS)if(page>=c[0]&&page<=c[1])return c[2];return FONT_CHUNKS[0][2];}
+async function fetchChunk(name){
+  if(!chunkCache[name]){
+    chunkCache[name]=(async()=>{
+      let buf=null;
+      try{const cache=await caches.open('warsh-fonts-v1');const hit=await cache.match(name);
+        if(hit)buf=await hit.arrayBuffer();}catch(e){}
+      if(!buf){
+        fontLoading(true);
+        try{
+          const res=await fetch(name);
+          if(!res.ok)throw new Error('HTTP '+res.status);
+          buf=await res.arrayBuffer();
+          try{const cache=await caches.open('warsh-fonts-v1');
+            await cache.put(name,new Response(buf.slice(0)));}catch(e){}
+        }finally{fontLoading(false);}
+      }
+      return JSZip.loadAsync(buf);
+    })().catch(e=>{delete chunkCache[name];throw e;});
+  }
+  return chunkCache[name];
+}
+function loadPageFont(page){
+  if(!fontCache[page]){
+    fontCache[page]=(async()=>{
+      const zip=await fetchChunk(chunkFor(page));
+      const entry=zip.file('p'+page+'.woff2');
+      if(!entry)throw new Error('font p'+page+' missing');
+      const blob=await entry.async('blob');
+      const url=URL.createObjectURL(new Blob([blob],{type:'font/woff2'}));
+      const ff=new FontFace('MushafP'+page,"url('"+url+"') format('woff2')");
+      const f=await ff.load();document.fonts.add(f);return f;
+    })().catch(e=>{
+      delete fontCache[page];
+      const el=$('fontLoading');
+      if(el){el.textContent='تعذّر تحميل خطوط المصحف، تحقق من الإنترنت ثم أعد المحاولة.';el.style.display='block';
+        setTimeout(()=>{el.style.display='none';el.textContent='جارٍ تحميل خطوط المصحف…';},6000);}
+      throw e;
+    });
+  }
+  return fontCache[page];
+}
+const ayahData=(s,a)=>AYAT[s][a-1];
+
+/* ---------- Background presets (generated, no stock) ---------- */
+const PRESETS=[
+ {name:'أخضر المصحف',c1:'#0b2e24',c2:'#04120d',accent:'#c9a24b',pattern:'arches'},
+ {name:'ليل النجوم',c1:'#101a3a',c2:'#04060f',accent:'#e6c77e',pattern:'stars'},
+ {name:'فجر ذهبي',c1:'#5a3410',c2:'#170b02',accent:'#ffd98a',pattern:'rays'},
+ {name:'بحر هادئ',c1:'#0a3550',c2:'#03101c',accent:'#9fd8e8',pattern:'waves'},
+ {name:'عنبري',c1:'#3d2c10',c2:'#120a02',accent:'#e6c77e',pattern:'arches'},
+ {name:'بنفسجي ليلي',c1:'#2c1745',c2:'#0d0518',accent:'#d9b8ff',pattern:'stars'},
+ {name:'زمردي',c1:'#0d4034',c2:'#03130e',accent:'#a8e6c9',pattern:'waves'},
+ {name:'رملي',c1:'#6b5322',c2:'#1d1404',accent:'#ffe9b0',pattern:'rays'}
+];
+const state={preset:0,bgImage:null,bgVideo:null,ratio:'9:16',current:0,playing:false,exporting:false,duaText:null};
+const RATIOS={'9:16':{pw:720,ph:1280,ew:1080,eh:1920},'16:9':{pw:1280,ph:720,ew:1920,eh:1080},'1:1':{pw:900,ph:900,ew:1080,eh:1080}};
+
+function selection(){
+  const s=+$('surah').value;
+  const max=SURAHS[s-1].ayahs;
+  let from=Math.max(1,Math.min(max,+$('fromAyah').value||1));
+  let to=Math.max(from,Math.min(max,+$('toAyah').value||from));
+  if(to-from>19)to=from+19;
+  return {s,from,to,count:to-from+1};
+}
+function reciterName(){return $('reciter').selectedOptions[0].textContent.split('—')[0].trim();}
+function status(t){$('status').textContent=t;}
+
+/* ---------- Canvas drawing ---------- */
+function drawBackground(ctx,W,H){
+  if(state.bgVideo&&state.bgVideo.readyState>=2){
+    coverDraw(ctx,state.bgVideo,state.bgVideo.videoWidth,state.bgVideo.videoHeight,W,H);
+  }else if(state.bgImage){
+    coverDraw(ctx,state.bgImage,state.bgImage.naturalWidth,state.bgImage.naturalHeight,W,H);
+  }else{
+    const p=PRESETS[state.preset];
+    const g=ctx.createLinearGradient(0,0,W*0.3,H);
+    g.addColorStop(0,p.c1);g.addColorStop(1,p.c2);
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle=p.accent;ctx.fillStyle=p.accent;
+    if(p.pattern==='stars'){
+      for(let i=0;i<160;i++){const x=rand(i*7+1)*W,y=rand(i*13+5)*H,r=rand(i*3+2)*2.2+0.6;
+        ctx.globalAlpha=.25+rand(i*11)*.65;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+      ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(W*.82,H*.14,W*.045,0,7);ctx.fill();
+      ctx.globalCompositeOperation='destination-out';ctx.beginPath();ctx.arc(W*.845,H*.125,W*.04,0,7);ctx.fill();
+      ctx.globalCompositeOperation='source-over';
+    }else if(p.pattern==='arches'){
+      ctx.lineWidth=Math.max(2,W*.004);
+      for(let i=0;i<5;i++){const w=W*(.55+i*.22),h=H*(.62+i*.16);
+        ctx.globalAlpha=.34-i*.05;ctx.beginPath();
+        ctx.moveTo(W/2-w/2,H);ctx.lineTo(W/2-w/2,H-h+w/2);
+        ctx.arc(W/2,H-h+w/2,w/2,Math.PI,0);ctx.lineTo(W/2+w/2,H);ctx.stroke();}
+    }else if(p.pattern==='rays'){
+      ctx.translate(W/2,H*1.05);
+      for(let i=0;i<24;i++){ctx.rotate(Math.PI/12);ctx.globalAlpha=.07;
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-W*.05,-H*1.2);ctx.lineTo(W*.05,-H*1.2);ctx.closePath();ctx.fill();}
+    }else if(p.pattern==='waves'){
+      ctx.lineWidth=Math.max(2,W*.005);
+      for(let r=0;r<7;r++){ctx.globalAlpha=.30-r*.035;ctx.beginPath();
+        for(let x=0;x<=W;x+=14){const y=H*.68+r*H*.05+Math.sin(x/W*9+r)*H*.018;
+          x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();}
+    }
+    ctx.restore();
+  }
+  const dim=+$('dim').value/100;
+  if(dim>0){ctx.fillStyle='rgba(0,0,0,'+dim+')';ctx.fillRect(0,0,W,H);}
+}
+function rand(seed){const x=Math.sin(seed*127.1)*43758.5453;return x-Math.floor(x);}
+function coverDraw(ctx,img,iw,ih,W,H){
+  const sc=Math.max(W/iw,H/ih),w=iw*sc,h=ih*sc;
+  ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+}
+/* Wrap word-glyphs into lines and draw right-to-left, glyph by glyph. */
+function drawGlyphText(ctx,glyphs,page,W,H,scale,color){
+  let size=Math.min(W,H)*0.105*scale;
+  const maxW=W*0.86, chars=[...glyphs];
+  let lines=[];
+  for(let attempt=0;attempt<8;attempt++){
+    ctx.font=size+'px MushafP'+page;
+    const space=size*0.28;lines=[];let line=[],lineW=0;
+    for(const ch of chars){
+      const w=ctx.measureText(ch).width;
+      if(line.length&&lineW+space+w>maxW){lines.push({chars:line,width:lineW});line=[];lineW=0;}
+      lineW+= (line.length?space:0)+w; line.push({ch,w});
+    }
+    if(line.length)lines.push({chars:line,width:lineW});
+    if(lines.length*size*1.9<=H*0.58||size<24)break;
+    size*=0.88;
+  }
+  ctx.font=size+'px MushafP'+page;
+  ctx.fillStyle=color;ctx.textBaseline='middle';
+  ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=size*0.12;ctx.shadowOffsetY=size*0.03;
+  const lineH=size*1.9,totalH=lines.length*lineH;
+  let y=H/2-totalH/2+lineH/2;
+  for(const line of lines){
+    let x=W/2+line.width/2;
+    for(const {ch,w} of line.chars){x-=w;ctx.fillText(ch,x,y);x-=size*0.28;}
+    y+=lineH;
+  }
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+}
+function drawWrappedText(ctx,text,W,H,scale,color){
+  let size=Math.min(W,H)*0.062*scale;
+  const maxW=W*0.84;let lines=[];
+  for(let attempt=0;attempt<8;attempt++){
+    ctx.font='700 '+size+'px Amiri, serif';
+    lines=[];let line='';
+    for(const word of text.split(/\s+/)){
+      const t=line?line+' '+word:word;
+      if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=word;}else line=t;
+    }
+    if(line)lines.push(line);
+    if(lines.length*size*1.9<=H*0.6||size<20)break;
+    size*=0.9;
+  }
+  ctx.font='700 '+size+'px Amiri, serif';ctx.fillStyle=color;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';
+  ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=size*0.14;
+  const lineH=size*1.9;let y=H/2-lines.length*lineH/2+lineH/2;
+  for(const l of lines){ctx.fillText(l,W/2,y);y+=lineH;}
+  ctx.shadowBlur=0;
+}
+async function drawScene(ctx,W,H,idx,progress){
+  drawBackground(ctx,W,H);
+  const color=$('textColor').value, scale=+$('fontScale').value/100;
+  ctx.textAlign='center';ctx.direction='rtl';
+  if(state.duaText){
+    ctx.font='700 '+Math.min(W,H)*0.05+'px Amiri, serif';ctx.fillStyle='#e6c77e';
+    ctx.fillText('۞ دعاء ۞',W/2,H*0.12);
+    drawWrappedText(ctx,state.duaText,W,H,scale,color);
+  }else{
+    const {s,from}=selection(), a=from+idx, d=ayahData(s,a);
+    await loadPageFont(d.p);
+    ctx.font='700 '+Math.min(W,H)*0.052+'px Amiri, serif';ctx.fillStyle='#e6c77e';
+    ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=12;
+    ctx.fillText(SURAHS[s-1].name,W/2,H*0.11);ctx.shadowBlur=0;
+    drawGlyphText(ctx,d.g,d.p,W,H,scale,color);
+    const label='الآية '+arNum(a)+' • '+reciterName();
+    ctx.font='700 '+Math.min(W,H)*0.034+'px Cairo, sans-serif';
+    const tw=ctx.measureText(label).width+Math.min(W,H)*0.07;
+    ctx.fillStyle='rgba(0,0,0,.45)';
+    roundRect(ctx,W/2-tw/2,H*0.885,tw,Math.min(W,H)*0.062,Math.min(W,H)*0.031);ctx.fill();
+    ctx.fillStyle='#ece7da';ctx.textBaseline='middle';
+    ctx.fillText(label,W/2,H*0.885+Math.min(W,H)*0.033);
+  }
+  if(progress!=null){
+    ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(0,H-6,W,6);
+    ctx.fillStyle='#c9a24b';ctx.fillRect(W*(1-progress),H-6,W*progress,6);
+  }
+}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+const preview=$('preview'),pctx=preview.getContext('2d');
+let drawToken=0;
+async function refreshPreview(){
+  const r=RATIOS[state.ratio];
+  if(preview.width!==r.pw){preview.width=r.pw;preview.height=r.ph;}
+  const token=++drawToken;
+  await drawScene(pctx,r.pw,r.ph,state.current,null);
+  if(token!==drawToken)return;
+  buildTimeline();
+}
+function buildTimeline(){
+  const {from,count}=selection(),tl=$('timeline');tl.innerHTML='';
+  if(state.duaText){tl.innerHTML='<span style="color:var(--muted)">وضع الدعاء: صدّر الفيديو أو اختر سورة للعودة للآيات</span>';return;}
+  for(let i=0;i<count;i++){
+    const b=document.createElement('button');b.type='button';
+    b.textContent='الآية '+arNum(from+i);
+    if(i===state.current)b.className='on';
+    b.onclick=()=>{state.current=i;refreshPreview();};
+    tl.appendChild(b);
+  }
+}
+
+/* ---------- Preview playback ---------- */
+const player=new Audio();player.crossOrigin='anonymous';
+let rafId=null;
+function stopPlayback(){
+  state.playing=false;player.pause();
+  if(rafId)cancelAnimationFrame(rafId);
+  $('playBtn').textContent='▶ معاينة بالصوت';
+}
+async function playPreview(){
+  if(state.playing){stopPlayback();refreshPreview();return;}
+  if(state.duaText){status('وضع الدعاء دون صوت، استخدم تصدير الفيديو.');return;}
+  const {s,from,count}=selection(),folder=$('reciter').value;
+  state.playing=true;$('playBtn').textContent='⏸ إيقاف المعاينة';
+  const tick=async()=>{
+    if(!state.playing)return;
+    const r=RATIOS[state.ratio];
+    const prog=player.duration? (state.current+player.currentTime/player.duration)/count : state.current/count;
+    await drawScene(pctx,r.pw,r.ph,state.current,prog);
+    if(state.playing)rafId=requestAnimationFrame(tick);
+  };
+  const playOne=i=>{
+    if(!state.playing)return;
+    if(i>=count){stopPlayback();state.current=0;refreshPreview();status('انتهت المعاينة.');return;}
+    state.current=i;buildTimeline();
+    player.src=audioUrl(folder,s,from+i);
+    player.play().catch(()=>{status('تعذّر تشغيل الصوت، تحقق من الإنترنت.');stopPlayback();});
+  };
+  player.onended=()=>playOne(state.current+1);
+  playOne(state.current>=count?0:state.current);
+  tick();
+}
+$('playBtn').onclick=playPreview;
+
+/* ---------- Export ---------- */
+function pickMime(){
+  const opts=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+  for(const m of opts)if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;
+  return '';
+}
+async function exportVideo(){
+  if(state.exporting)return;
+  stopPlayback();
+  const mime=pickMime();
+  if(!mime){status('متصفحك لا يدعم تصدير الفيديو، جرّب كروم أو إيدج.');return;}
+  state.exporting=true;$('exportBtn').disabled=true;
+  const bar=$('progress');bar.style.display='block';const fill=bar.querySelector('i');
+  try{
+    const r=RATIOS[state.ratio];
+    const canvas=document.createElement('canvas');canvas.width=r.ew;canvas.height=r.eh;
+    const ctx=canvas.getContext('2d');
+    const stream=canvas.captureStream(30);
+    let buffers=[],total=0,actx=null,dest=null;
+    if(!state.duaText){
+      const {s,from,count}=selection(),folder=$('reciter').value;
+      status('جارٍ تحميل صوت الآيات…');
+      actx=new (window.AudioContext||window.webkitAudioContext)();
+      dest=actx.createMediaStreamDestination();
+      stream.addTrack(dest.stream.getAudioTracks()[0]);
+      for(let i=0;i<count;i++){
+        const res=await fetch(audioUrl(folder,s,from+i));
+        if(!res.ok)throw new Error('audio '+res.status);
+        const buf=await actx.decodeAudioData(await res.arrayBuffer());
+        buffers.push(buf);total+=buf.duration;
+        fill.style.width=((i+1)/count*30)+'%';
+      }
+      for(let i=0;i<count;i++)await loadPageFont(ayahData(s,from+i).p);
+    }else total=8;
+    const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12000000,audioBitsPerSecond:160000});
+    const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+    const done=new Promise(res=>rec.onstop=res);
+    if(state.bgVideo){state.bgVideo.currentTime=0;state.bgVideo.play().catch(()=>{});}
+    rec.start(250);
+    const t0=performance.now();
+    if(actx){
+      await actx.resume();
+      let at=actx.currentTime+0.15;
+      for(const buf of buffers){
+        const src=actx.createBufferSource();src.buffer=buf;src.connect(dest);src.start(at);at+=buf.duration;
+      }
+    }
+    status('جارٍ تصدير الفيديو… لا تغلق الصفحة');
+    await new Promise(resolve=>{
+      const frame=async()=>{
+        const el=(performance.now()-t0)/1000;
+        let idx=0;
+        if(buffers.length){let acc=0;for(let i=0;i<buffers.length;i++){if(el<acc+buffers[i].duration){idx=i;break;}acc+=buffers[i].duration;idx=i;}}
+        await drawScene(ctx,r.ew,r.eh,idx,Math.min(1,el/total));
+        fill.style.width=(30+Math.min(1,el/total)*70)+'%';
+        if(el<total+0.2)requestAnimationFrame(frame);else resolve();
+      };
+      frame();
+    });
+    rec.stop();await done;
+    if(actx)actx.close();
+    const ext=mime.includes('mp4')?'mp4':'webm';
+    const blob=new Blob(chunks,{type:mime});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=state.duaText?('dua.'+ext):('quran-reel-warsh-'+selection().s+'-'+selection().from+'-'+selection().to+'.'+ext);
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    status('تم تصدير الفيديو ('+(blob.size/1048576).toFixed(1)+' ميغابايت، '+ext.toUpperCase()+').');
+  }catch(e){
+    status('تعذّر التصدير: '+e.message+' — تحقق من الإنترنت وحاول مجددًا.');
+  }finally{
+    state.exporting=false;$('exportBtn').disabled=false;
+    setTimeout(()=>{bar.style.display='none';fill.style.width='0';},1500);
+  }
+}
+$('exportBtn').onclick=exportVideo;
+
+/* ---------- Controls ---------- */
+const surahSel=$('surah');
+SURAHS.forEach(su=>{
+  const o=document.createElement('option');o.value=su.id;
+  o.textContent=arNum(su.id)+'. '+su.name.replace(/^سُورَةُ\s*/,'')+' ('+arNum(su.ayahs)+' آية)';
+  surahSel.appendChild(o);
+});
+surahSel.value=18;$('fromAyah').value=1;$('toAyah').value=3;
+function onSelectionChange(){
+  state.duaText=null;state.current=0;stopPlayback();
+  const {s,from,to}=selection();
+  $('fromAyah').value=from;$('toAyah').value=to;
+  $('fromAyah').max=$('toAyah').max=SURAHS[s-1].ayahs;
+  refreshPreview();
+  status(SURAHS[s-1].name+'، الآيات '+arNum(from)+' إلى '+arNum(to)+'، بخط صفحة '+arNum(ayahData(s,from).p)+' من المصحف الورشي.');
+}
+['surah','fromAyah','toAyah','reciter'].forEach(id=>$(id).addEventListener('change',onSelectionChange));
+$('dim').addEventListener('input',e=>{$('dimVal').textContent=e.target.value+'%';refreshPreview();});
+$('fontScale').addEventListener('input',e=>{$('fsVal').textContent=e.target.value+'%';refreshPreview();});
+$('textColor').addEventListener('change',refreshPreview);
+const presetBox=$('bgPresets');
+PRESETS.forEach((p,i)=>{
+  const b=document.createElement('button');b.type='button';b.title=p.name;
+  b.style.background='linear-gradient(150deg,'+p.c1+','+p.c2+')';
+  if(i===0)b.className='on';
+  b.onclick=()=>{state.preset=i;state.bgImage=null;state.bgVideo=null;
+    presetBox.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    refreshPreview();status('الخلفية: '+p.name);};
+  presetBox.appendChild(b);
+});
+$('randomBg').onclick=()=>presetBox.children[Math.floor(Math.random()*PRESETS.length)].click();
+$('bgUpload').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const url=URL.createObjectURL(f);
+  if(f.type.startsWith('video/')){
+    const v=document.createElement('video');v.src=url;v.loop=true;v.muted=true;v.playsInline=true;
+    v.onloadeddata=()=>{state.bgVideo=v;state.bgImage=null;v.play().catch(()=>{});
+      const loop=async()=>{if(state.bgVideo===v&&!state.playing&&!state.exporting){await refreshPreview();requestAnimationFrame(loop);}};
+      loop();status('خلفية فيديو من جهازك.');};
+  }else{
+    const img=new Image();img.onload=()=>{state.bgImage=img;state.bgVideo=null;refreshPreview();status('خلفية صورة من جهازك.');};
+    img.src=url;
+  }
+});
+$('ratios').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  state.ratio=b.dataset.r;
+  $('ratios').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  refreshPreview();
+});
+
+/* ---------- Ayah search ---------- */
+const norm=t=>t.replace(/[ً-ٰٟۖ-ۭـ]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').trim();
+let searchTimer=null;
+$('search').addEventListener('input',e=>{
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>{
+    const q=norm(e.target.value),box=$('searchResults');box.innerHTML='';
+    if(q.length<3)return;
+    let found=0;
+    outer:for(let s=1;s<=114;s++){
+      for(let a=1;a<=SURAHS[s-1].ayahs;a++){
+        if(norm(ayahData(s,a).t).includes(q)){
+          const b=document.createElement('button');b.type='button';
+          b.innerHTML='<span class="ref">'+SURAHS[s-1].name+' — الآية '+arNum(a)+'</span>'+ayahData(s,a).t;
+          b.onclick=()=>{surahSel.value=s;$('fromAyah').value=a;$('toAyah').value=Math.min(SURAHS[s-1].ayahs,a+2);
+            onSelectionChange();document.getElementById('studio').scrollIntoView({behavior:'smooth'});};
+          box.appendChild(b);
+          if(++found>=12)break outer;
+        }
+      }
+    }
+    if(!found)box.innerHTML='<p style="color:var(--muted)">لا نتائج، جرّب كلمات أخرى.</p>';
+  },250);
+});
+
+/* ---------- Duas ---------- */
+const DUAS={
+ 'أدعية الجمعة':[
+  'اللهم في يوم الجمعة ارزقنا من الخير أوفره، ومن العفو أعظمه، واجعلنا من عتقائك من النار.',
+  'اللهم صلِّ وسلم وبارك على سيدنا محمد وعلى آله وصحبه أجمعين، واجعلنا من أهل شفاعته يوم الدين.',
+  'اللهم اجعل هذا اليوم فرجًا لكل مهموم، وشفاءً لكل مريض، ورحمةً لكل ميت، واستجابةً لكل دعاء.'],
+ 'الصباح والمساء':[
+  'أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.',
+  'اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور.',
+  'رضيت بالله ربًّا وبالإسلام دينًا وبمحمد صلى الله عليه وسلم نبيًّا.'],
+ 'الرزق والبركة':[
+  'اللهم اكفني بحلالك عن حرامك، وأغنني بفضلك عمن سواك.',
+  'اللهم ارزقنا رزقًا حلالًا طيبًا واسعًا مباركًا فيه، وبارك لنا فيما أعطيتنا.',
+  'يا رزاق يا ذا القوة المتين، ارزقنا من حيث لا نحتسب، وافتح لنا أبواب فضلك.'],
+ 'الشفاء والعافية':[
+  'اللهم رب الناس، أذهب الباس، اشفِ أنت الشافي، لا شفاء إلا شفاؤك، شفاءً لا يغادر سقمًا.',
+  'أسأل الله العظيم رب العرش العظيم أن يشفينا ويشفي مرضى المسلمين أجمعين.',
+  'اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري، لا إله إلا أنت.'],
+ 'الهم والحزن':[
+  'اللهم إني أعوذ بك من الهم والحزن، والعجز والكسل، والبخل والجبن، وضلع الدين وغلبة الرجال.',
+  'لا إله إلا أنت سبحانك إني كنت من الظالمين.',
+  'يا حي يا قيوم برحمتك أستغيث، أصلح لي شأني كله ولا تكلني إلى نفسي طرفة عين.'],
+ 'الوالدين والأهل':[
+  'رب ارحمهما كما ربياني صغيرًا، واجزهما عني خير الجزاء، واجمعني بهما في الفردوس الأعلى.',
+  'اللهم احفظ أهلي وأحبتي من كل سوء، وبارك لنا في أعمارنا وأعمالنا.',
+  'اللهم اجعل بيوتنا عامرة بذكرك، مطمئنة بفضلك، محفوظة بحفظك.']
+};
+const duaCats=$('duaCats'),duaCards=$('duaCards');
+Object.keys(DUAS).forEach((cat,i)=>{
+  const b=document.createElement('button');b.type='button';b.textContent=cat;
+  if(i===0)b.className='on';
+  b.onclick=()=>{duaCats.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');showDuas(cat);};
+  duaCats.appendChild(b);
+});
+function showDuas(cat){
+  duaCards.innerHTML='';
+  DUAS[cat].forEach(text=>{
+    const card=document.createElement('div');card.className='card';
+    card.innerHTML='<h3>'+cat+'</h3><p class="dua"></p>';
+    card.querySelector('.dua').textContent=text;
+    const btn=document.createElement('button');btn.type='button';btn.className='btn btn-ghost';
+    btn.style.marginTop='14px';btn.textContent='تصدير فيديو (دون صوت)';
+    btn.onclick=()=>{state.duaText=text;stopPlayback();refreshPreview();
+      document.getElementById('studio').scrollIntoView({behavior:'smooth'});
+      status('الدعاء جاهز في المعاينة، اضغط «تصدير الفيديو».');};
+    card.appendChild(btn);duaCards.appendChild(card);
+  });
+}
+showDuas(Object.keys(DUAS)[0]);
+
+/* ---------- Tasbeeh ---------- */
+let tasbeeh=+(localStorage.getItem('tasbeeh')||0),tasbeehAll=+(localStorage.getItem('tasbeehAll')||0);
+function showTasbeeh(){$('tasbeehCount').textContent=arNum(tasbeeh);
+  $('tasbeehTotal').textContent='المجموع الكلي: '+arNum(tasbeehAll);}
+$('tasbeehBtn').onclick=()=>{tasbeeh++;tasbeehAll++;
+  localStorage.setItem('tasbeeh',tasbeeh);localStorage.setItem('tasbeehAll',tasbeehAll);
+  if(navigator.vibrate&&tasbeeh%33===0)navigator.vibrate(60);
+  showTasbeeh();};
+$('tasbeehReset').onclick=()=>{tasbeeh=0;localStorage.setItem('tasbeeh',0);showTasbeeh();};
+showTasbeeh();
+
+/* ---------- Ayah of the day + Hijri ---------- */
+(async()=>{
+  const now=new Date();
+  const seed=now.getFullYear()*372+(now.getMonth()+1)*31+now.getDate();
+  let idx=seed%6236,s=1;
+  while(idx>=SURAHS[s-1].ayahs){idx-=SURAHS[s-1].ayahs;s++;}
+  const a=idx+1,d=ayahData(s,a);
+  await loadPageFont(d.p);
+  const el=$('ayahDay');el.textContent=d.g;el.style.fontFamily='MushafP'+d.p;
+  $('ayahDayRef').textContent=SURAHS[s-1].name+' — الآية '+arNum(a)+' (رواية ورش)';
+  $('ayahDayPlay').onclick=()=>{new Audio(audioUrl('warsh/warsh_yassin_al_jazaery_64kbps',s,a)).play();};
+  try{
+    $('hijri').textContent=new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(now);
+  }catch(e){$('hijri').textContent='—';}
+  $('gregorian').textContent=new Intl.DateTimeFormat('ar-DZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now);
+})();
+
+/* ---------- Zakat & Khatma ---------- */
+function calcZakat(){
+  const money=+$('zMoney').value||0,gold=+$('zGold').value||0,gp=+$('zGoldPrice').value||0;
+  const silver=+$('zSilver').value||0,sp=+$('zSilverPrice').value||0;
+  const total=money+gold*gp+silver*sp;
+  const nisab=gp>0?85*gp:(sp>0?595*sp:0);
+  $('zakatOut').textContent='المجموع: '+total.toLocaleString('ar-DZ')+' دج'+
+    (nisab?' • النصاب: '+nisab.toLocaleString('ar-DZ')+' دج':'')+
+    (nisab&&total>=nisab?' • الزكاة الواجبة: '+(total*0.025).toLocaleString('ar-DZ')+' دج'
+      :nisab?' • لم يبلغ النصاب بعد':' • أدخل سعر الذهب أو الفضة لحساب النصاب');
+}
+['zMoney','zGold','zGoldPrice','zSilver','zSilverPrice'].forEach(id=>$(id).addEventListener('input',calcZakat));
+calcZakat();
+function calcKhatma(){
+  const days=Math.max(1,+$('khatmaDays').value||30);
+  const pages=Math.ceil(604/days),ayat=Math.ceil(6236/days);
+  const finish=new Date(Date.now()+days*864e5);
+  $('khatmaOut').textContent='اقرأ '+arNum(pages)+' صفحة في اليوم (نحو '+arNum(ayat)+' آية)، وتختم بإذن الله في '+
+    new Intl.DateTimeFormat('ar-DZ',{day:'numeric',month:'long',year:'numeric'}).format(finish)+'.';
+}
+$('khatmaDays').addEventListener('input',calcKhatma);calcKhatma();
+
+/* ---------- Athkar ---------- */
+const ATHKAR={
+ morning:[['آية الكرسي: الله لا إله إلا هو الحي القيوم…',1],['سبحان الله وبحمده',100],['لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير',10],['رضيت بالله ربًّا وبالإسلام دينًا وبمحمد ﷺ نبيًّا',3],['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم',3],['أستغفر الله وأتوب إليه',100]],
+ evening:[['آية الكرسي: الله لا إله إلا هو الحي القيوم…',1],['سبحان الله وبحمده',100],['أعوذ بكلمات الله التامات من شر ما خلق',3],['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم',3],['رضيت بالله ربًّا وبالإسلام دينًا وبمحمد ﷺ نبيًّا',3],['اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير',1]]
+};
+function showAthkar(which){
+  const box=$('athkarList');box.innerHTML='';
+  ATHKAR[which].forEach(([text,target])=>{
+    let left=target;
+    const row=document.createElement('div');row.className='athkar-item';
+    row.innerHTML='<span class="t"></span>';
+    row.querySelector('.t').textContent=text;
+    const b=document.createElement('button');b.type='button';b.textContent=arNum(left);
+    b.onclick=()=>{if(left>0){left--;b.textContent=left===0?'✓':arNum(left);
+      if(left===0)b.style.opacity='.55';}};
+    row.appendChild(b);box.appendChild(row);
+  });
+}
+$('athkarMorning').onclick=()=>{$('athkarMorning').classList.add('on');$('athkarEvening').classList.remove('on');showAthkar('morning');};
+$('athkarEvening').onclick=()=>{$('athkarEvening').classList.add('on');$('athkarMorning').classList.remove('on');showAthkar('evening');};
+showAthkar('morning');
+
+/* ---------- 99 names ---------- */
+const NAMES=[['الرحمن','واسع الرحمة'],['الرحيم','المنعم على عباده'],['الملك','المتصرف في ملكه'],['القدوس','المنزه عن كل نقص'],['السلام','السالم من العيوب'],['المؤمن','المصدق وعده'],['المهيمن','الرقيب الحافظ'],['العزيز','الغالب القوي'],['الجبار','العالي القاهر'],['المتكبر','المتعالي عن صفات الخلق'],['الخالق','المبدع للخلق'],['البارئ','المنشئ من العدم'],['المصور','المشكل لخلقه'],['الغفار','كثير المغفرة'],['القهار','الغالب لكل شيء'],['الوهاب','كثير العطاء'],['الرزاق','المتكفل بالأرزاق'],['الفتاح','الحاكم الفاصل'],['العليم','المحيط بكل شيء علمًا'],['القابض','الممسك بحكمته'],['الباسط','الموسع على من يشاء'],['الخافض','المذل للمتكبرين'],['الرافع','المعز للمؤمنين'],['المعز','المانح العزة'],['المذل','المذل لمن يشاء'],['السميع','السامع لكل شيء'],['البصير','المبصر لكل شيء'],['الحكم','العدل في قضائه'],['العدل','المنزه عن الظلم'],['اللطيف','الرفيق بعباده'],['الخبير','العالم بالبواطن'],['الحليم','الصبور على العصاة'],['العظيم','ذو العظمة والجلال'],['الغفور','الساتر للذنوب'],['الشكور','المجازي على الطاعة'],['العلي','المتعالي فوق خلقه'],['الكبير','الأعظم من كل شيء'],['الحفيظ','الحافظ لكل شيء'],['المقيت','المقتدر الموصل للأقوات'],['الحسيب','الكافي المحاسب'],['الجليل','العظيم القدر'],['الكريم','الجواد المعطي'],['الرقيب','المطلع على كل شيء'],['المجيب','المستجيب للدعاء'],['الواسع','الواسع الفضل والعلم'],['الحكيم','المحكم لخلقه وأمره'],['الودود','المحب لعباده الصالحين'],['المجيد','الشريف الواسع الكرم'],['الباعث','الباعث للرسل والخلق'],['الشهيد','الحاضر الذي لا يغيب'],['الحق','الثابت الذي لا يزول'],['الوكيل','الكفيل بأمور عباده'],['القوي','التام القدرة'],['المتين','الشديد القوة'],['الولي','الناصر المتولي'],['الحميد','المستحق للحمد'],['المحصي','العالم بعدد كل شيء'],['المبدئ','المنشئ للخلق'],['المعيد','المعيد للخلق بعد الموت'],['المحيي','الواهب الحياة'],['المميت','المقدر الموت'],['الحي','الدائم الحياة'],['القيوم','القائم بنفسه وبغيره'],['الواجد','الغني الذي لا يفتقر'],['الماجد','الواسع الكرم والشرف'],['الواحد','المتفرد بالألوهية'],['الصمد','السيد المقصود في الحوائج'],['القادر','التام القدرة'],['المقتدر','الكامل القدرة'],['المقدم','المقدم من يشاء'],['المؤخر','المؤخر من يشاء'],['الأول','الذي ليس قبله شيء'],['الآخر','الذي ليس بعده شيء'],['الظاهر','الذي ليس فوقه شيء'],['الباطن','الذي ليس دونه شيء'],['الوالي','المالك المتصرف'],['المتعالي','المنزه عن صفات الخلق'],['البر','اللطيف المحسن'],['التواب','القابل للتوبة'],['المنتقم','المنتقم من العصاة'],['العفو','المتجاوز عن السيئات'],['الرؤوف','الشديد الرحمة'],['مالك الملك','المتصرف في الملك'],['ذو الجلال والإكرام','المستحق للتعظيم'],['المقسط','العدل في حكمه'],['الجامع','الجامع للخلق ليوم القيامة'],['الغني','المستغني عن كل شيء'],['المغني','المغني من يشاء'],['المانع','المانع بحكمته'],['الضار','المقدر للضر'],['النافع','المقدر للنفع'],['النور','نور السماوات والأرض'],['الهادي','الهادي إلى الحق'],['البديع','المبدع بلا مثال'],['الباقي','الدائم الذي لا يفنى'],['الوارث','الباقي بعد فناء خلقه'],['الرشيد','المرشد إلى الصواب'],['الصبور','الحليم الذي لا يعجل']];
+$('names').innerHTML=NAMES.map(([n,m])=>'<div class="name"><b>'+n+'</b><span>'+m+'</span></div>').join('');
+
+/* ---------- Init ---------- */
+onSelectionChange();
+</script>
+</body>
+</html>
